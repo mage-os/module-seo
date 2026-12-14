@@ -13,11 +13,13 @@ use Magento\Cms\Model\Page as CmsPage;
 use Magento\Cms\Model\Page\DataProvider as CmsPageFormDataProvider;
 use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Message\MessageInterface;
 use Magento\Framework\Registry;
 use Magento\Framework\Serialize\SerializerInterface;
 use Magento\PageCache\Model\Cache\Type as FullPageCache;
+use Magento\ProductVideo\Block\Adminhtml\Product\Edit\NewVideo;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
@@ -207,8 +209,7 @@ class SeoFieldsetPersistenceTest extends AbstractBackendController
             'robots_meta'     => 'NOINDEX,FOLLOW',
         ]);
 
-        $this->dispatch('backend/catalog/product/edit/id/' . $productId);
-        $components = $this->renderedUiComponents($this->getResponse()->getBody());
+        $components = $this->productFormComponents($productId);
 
         $fieldset = $this->findNode($components, 'mageos_seo_advanced');
         $this->assertNotNull($fieldset, 'The Advanced SEO fieldset was not rendered.');
@@ -234,8 +235,7 @@ class SeoFieldsetPersistenceTest extends AbstractBackendController
     #[DataFixture(ProductFixture::class, as: 'product')]
     public function testProductRobotsFieldOffersOneEmptyOptionNamingTheProductDefault(): void
     {
-        $this->dispatch('backend/catalog/product/edit/id/' . $this->fixtureId('product'));
-        $components = $this->renderedUiComponents($this->getResponse()->getBody());
+        $components = $this->productFormComponents($this->fixtureId('product'));
 
         $this->assertSame(
             ["Use the store's Product Pages default"],
@@ -667,6 +667,27 @@ class SeoFieldsetPersistenceTest extends AbstractBackendController
         restore_exception_handler();
 
         return $handler;
+    }
+
+    /**
+     * Mage-OS 4.1.0's Catalog product_form.xml references NewVideo even on Minimal. Try the
+     * real form so these assertions run as soon as Catalog no longer requires that block.
+     *
+     * @param int $productId
+     * @return array<mixed>
+     */
+    private function productFormComponents(int $productId): array
+    {
+        try {
+            $this->dispatch('backend/catalog/product/edit/id/' . $productId);
+        } catch (LocalizedException $e) {
+            if ($e->getParameters() !== [NewVideo::class] || class_exists(NewVideo::class)) {
+                throw $e;
+            }
+            $this->markTestSkipped('The catalog product form requires the missing Magento_ProductVideo block.');
+        }
+
+        return $this->renderedUiComponents($this->getResponse()->getBody());
     }
 
     /**
