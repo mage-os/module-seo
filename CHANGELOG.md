@@ -17,6 +17,10 @@ hardcoded version field).
 
 ### Fixed
 
+- **Stock reader selection no longer loads module definitions**
+  ([#62](https://github.com/mage-os/module-seo/issues/62)). On older releases, checking for MSI
+  could parse every registered module's `module.xml` on an uncached product page. The reader now
+  checks the enabled flags and registered paths of the two MSI modules it needs.
 - **CMS pages without a URL rewrite had no hreflang alternates**
   ([#57](https://github.com/mage-os/module-seo/issues/57)). CMS links were read from `url_rewrite`
   alone, but core serves a CMS page by its identifier and lists it in the sitemap whether or not it
