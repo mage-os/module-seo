@@ -31,7 +31,7 @@ The SEO module provides structured data (JSON-LD), Open Graph meta tags, canonic
 
 After installing and running `bin/magento setup:upgrade`:
 
-1. Go to **Marketing → SEO → Organization** and fill in Name, URL, Description, Logo, and any social profiles. Without this, JSON-LD (and MageOS_Aeo's `/llms.txt`, when installed) will output empty values.
+1. Under **Marketing → SEO → Organization**, save the [organisation details](organisation.md). Without a name, the module omits the `Organization` and `WebSite` nodes from JSON-LD.
 2. Go to **Stores → Configuration → MageOS SEO** and verify the defaults in its two sections (SEO, SEO Merchant Policies) suit your store.
 3. Assign a schema template to each top-level category via **Catalog → Categories → SEO (Structured Data) tab**.
 4. Flush the cache.
