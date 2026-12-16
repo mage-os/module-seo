@@ -85,9 +85,9 @@ composer require mage-os/module-seo
 
 ## Important: configure Organisation before going live
 
-> **The module works immediately after install, but structured data and the Organisation JSON-LD node will be empty until you fill in the Organisation details** (and so will MageOS_Aeo's `/llms.txt`, when installed).
+Under **Marketing > SEO > Organization**, save the **Organization Name** and **Canonical Site URL**.
 
-Go to **Marketing > SEO > Organization** and complete all fields before putting the site live.
+Until the organisation has a name, the module omits both the `Organization` and `WebSite` nodes from JSON-LD. Other structured data, such as `Product`, can still appear.
 
 | Field | Purpose |
 | --- | --- |
@@ -100,8 +100,6 @@ Go to **Marketing > SEO > Organization** and complete all fields before putting 
 | Social profiles | Social profile URLs (Twitter, LinkedIn, etc.) |
 | Contact point | contactType, email, availableLanguage for the ContactPoint node |
 | Local presence | Address, geo coordinates, telephone, email, price range (LocalBusiness AEO) |
-
-Without a Name and URL saved, the Organization node in JSON-LD will render with empty values, which search engines and validators will flag as invalid.
 
 ---
 
