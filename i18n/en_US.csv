@@ -264,6 +264,15 @@ Magento's native category canonical tag.","Apply a dedicated robots meta to cate
 category or the Category Pages default, keeps that on every page. Canonicalization is left to
 Magento's native category canonical tag."
 "Paginated Pages Robots","Paginated Pages Robots"
+"Override Robots on Filtered Pages","Override Robots on Filtered Pages"
+"Apply a dedicated robots meta to category pages with layered navigation filters applied.
+Campaign parameters, sorting and paging are not filters. It can only add restrictions, like the
+paginated pages setting. A page blocked in robots.txt is never fetched, so its robots meta is never
+read.","Apply a dedicated robots meta to category pages with layered navigation filters applied.
+Campaign parameters, sorting and paging are not filters. It can only add restrictions, like the
+paginated pages setting. A page blocked in robots.txt is never fetched, so its robots meta is never
+read."
+"Filtered Pages Robots","Filtered Pages Robots"
 "Hreflang (Multistore)","Hreflang (Multistore)"
 "Enable Hreflang Tags","Enable Hreflang Tags"
 "Output rel=""alternate"" hreflang link tags in the head across store views.

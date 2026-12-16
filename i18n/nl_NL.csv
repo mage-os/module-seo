@@ -244,6 +244,12 @@ Magento Default"", the core Design > Search Engine Robots setting applies.","Sne
 category or the Category Pages default, keeps that on every page. Canonicalization is left to
 Magento's native category canonical tag.","Pas vanaf pagina 2 (?p=2+) een eigen robots-meta toe op categorieoverzichtspagina's. Dit kan alleen beperkingen toevoegen: een categorie die op NOINDEX of NOFOLLOW staat, zelf, via een bovenliggende categorie of via de standaard voor categoriepagina's, houdt dat op elke pagina. Canonicalisatie wordt overgelaten aan de eigen canonical-tag van Magento voor categorieën."
 "Paginated Pages Robots","Robots voor gepagineerde pagina's"
+"Override Robots on Filtered Pages","Robots overschrijven op gefilterde pagina's"
+"Apply a dedicated robots meta to category pages with layered navigation filters applied.
+Campaign parameters, sorting and paging are not filters. It can only add restrictions, like the
+paginated pages setting. A page blocked in robots.txt is never fetched, so its robots meta is never
+read.","Pas een eigen robots-meta toe op categoriepagina's waarop filters van de gelaagde navigatie actief zijn. Campagneparameters, sortering en paginering zijn geen filters. Dit kan alleen beperkingen toevoegen, net als de instelling voor gepagineerde pagina's. Een pagina die in robots.txt is geblokkeerd, wordt nooit opgehaald, dus haar robots-meta wordt nooit gelezen."
+"Filtered Pages Robots","Robots voor gefilterde pagina's"
 "Hreflang (Multistore)","Hreflang (multistore)"
 "Enable Hreflang Tags","Hreflang-tags inschakelen"
 "Output rel=""alternate"" hreflang link tags in the head across store views.

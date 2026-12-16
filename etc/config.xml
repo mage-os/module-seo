@@ -44,6 +44,8 @@
                 <search_default>NOINDEX,FOLLOW</search_default>
                 <paginated_enabled>0</paginated_enabled>
                 <paginated_robots>NOINDEX,FOLLOW</paginated_robots>
+                <filtered_enabled>0</filtered_enabled>
+                <filtered_robots>NOINDEX,FOLLOW</filtered_robots>
             </robots_meta>
             <hreflang>
                 <enabled>1</enabled>
