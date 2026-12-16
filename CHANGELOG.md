@@ -15,6 +15,12 @@ hardcoded version field).
   Creator**, output the store's X account on every page. They accept a username or a profile URL;
   both are empty by default.
 
+- **Robots meta for filtered category pages.** **Override Robots on Filtered Pages** and **Filtered
+  Pages Robots**, under Robots Meta Defaults, give category pages with layered navigation filters
+  applied their own directive, commonly `NOINDEX,FOLLOW`. Off by default. The filters are read from
+  the layer, so campaign parameters, sorting and paging do not count, and like the paginated value
+  it can only add restrictions.
+
 ### Fixed
 
 - **CMS pages without a URL rewrite had no hreflang alternates**

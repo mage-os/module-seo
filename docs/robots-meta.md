@@ -127,6 +127,25 @@ be indexed there is set to `INDEX` itself. As for every directive of this module
 **Design → Search Engine Robots** default is not one of the protected restrictions (see
 [Other modules' restrictions are kept](#other-modules-restrictions-are-kept)).
 
+### Filtered category pages
+
+**Override Robots on Filtered Pages** (off by default) gives a category page with layered
+navigation filters applied (`?color=49`) the **Filtered Pages Robots** value, `NOINDEX,FOLLOW`
+unless changed, so a category's filter combinations stay out of the index while their links are
+still followed. The category without filters is not affected.
+
+What counts is the filters layered navigation applied, not the parameters in the URL:
+`?utm_source=newsletter`, `?product_list_order=price` and `?p=2` are not filters. A listing module
+that renders its pages as category pages (`catalog_category_view`) and applies filters to Magento's
+layer state is covered as well. Search results have their own default, above.
+
+Like the paginated value, it can only add restrictions: those of the category, and on page 2 and
+later those of **Paginated Pages Robots**, are kept.
+
+It works only while filtered pages may be crawled. If robots.txt blocks them (`Disallow: /*?`),
+crawlers never read this tag: choose one or the other, as for
+[search results pages](#global-defaults).
+
 ---
 
 ## Product-level override
@@ -193,6 +212,8 @@ Nearest parent category's override (see category-seo.md, Inheritance)
 The category's own override (mageos_seo_category_config.robots_meta)
     + on page 2 and later, with Override Robots on Paginated Pages:
       the Paginated Pages Robots value, keeping every restriction of the above
+    + with filters applied, with Override Robots on Filtered Pages:
+      the Filtered Pages Robots value, keeping every restriction of the above
 ```
 
 CMS pages, which form no tree:

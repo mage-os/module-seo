@@ -395,6 +395,9 @@
                 <!-- Paginated listing pages (?p=N) — higher sortOrder wins over category default -->
                 <item name="catalogPagination"
                       xsi:type="object">MageOS\Seo\Model\RobotsMeta\Provider\CatalogPaginationRobotsProvider</item>
+                <!-- Category pages with filters applied — keeps the restrictions of both of the above -->
+                <item name="filteredCategory"
+                      xsi:type="object">MageOS\Seo\Model\RobotsMeta\Provider\FilteredCategoryRobotsProvider</item>
             </argument>
         </arguments>
     </type>

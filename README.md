@@ -28,7 +28,7 @@ Every cross-cutting concern is built as an **extensible provider pool** — a se
 
 - **Open Graph + Twitter** — og:title/description/image/type/site_name/locale on product, category, and site pages, and the matching X card tags: `summary_large_image` or `summary` by whether the page has an image, with the title, description and image repeated as `twitter:*`.
 - **Canonical URL management** — automatic canonicals on CMS and home pages, deduplicated if one is already present. Product and category canonicals are Magento core's, **off by default** (Catalog → Search Engine Optimization); `CanonicalUrlManagerInterface` lets a module such as a product-variant URL module replace one. See [docs/canonical-urls.md](docs/canonical-urls.md).
-- **Robots meta pool** — global INDEX/FOLLOW defaults for product, category, **and CMS** pages, overridable per category/product, plus a pagination provider for `?p=N` pages and enriched directives (`max-snippet`, `max-image-preview`, `noarchive`, `noai`, …).
+- **Robots meta pool** — global INDEX/FOLLOW defaults for product, category, **and CMS** pages, overridable per category/product, plus providers for `?p=N` pages and for pages with layered navigation filters applied, and enriched directives (`max-snippet`, `max-image-preview`, `noarchive`, `noai`, …).
 
 ### Multistore
 
@@ -114,7 +114,7 @@ Until the organisation has a name, the module omits both the `Organization` and 
 | Open Graph Tags | Enable OG/Twitter tags | Yes |
 | Structured Data (JSON-LD) | Master switch, default product template, ItemList toggle & max, most variants per configurable product, aggregate rating, publish a price of zero | Yes / GenericProduct |
 | Canonical URLs | Canonical link on CMS pages and the home page | Yes |
-| Robots Meta | Product / category / **CMS** / search results defaults, pagination policy | *(empty — Magento default applies)* |
+| Robots Meta | Product / category / **CMS** / search results defaults, pagination and filtered pages policy | *(empty — Magento default applies)* |
 | Hreflang | Enable, language-only, sitemap | Yes |
 | Answer Engine (AEO) | Speakable toggle + CSS selectors | No |
 

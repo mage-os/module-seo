@@ -178,6 +178,23 @@ Magento's native category canonical tag.</comment>
                         <field id="paginated_enabled">1</field>
                     </depends>
                 </field>
+                <field id="filtered_enabled" translate="label comment" type="select"
+                       sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Override Robots on Filtered Pages</label>
+                    <comment>Apply a dedicated robots meta to category pages with layered navigation filters applied.
+Campaign parameters, sorting and paging are not filters. It can only add restrictions, like the
+paginated pages setting. A page blocked in robots.txt is never fetched, so its robots meta is never
+read.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="filtered_robots" translate="label" type="select"
+                       sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Filtered Pages Robots</label>
+                    <source_model>MageOS\Seo\Model\Config\Source\RobotsMeta</source_model>
+                    <depends>
+                        <field id="filtered_enabled">1</field>
+                    </depends>
+                </field>
             </group>
 
             <group id="hreflang" translate="label" type="text" sortOrder="50"

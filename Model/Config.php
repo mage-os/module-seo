@@ -35,6 +35,8 @@ class Config implements StorefrontSettingsInterface
     public const XML_ROBOTS_SEARCH_DEFAULT         = 'mageos_seo_general/robots_meta/search_default';
     public const XML_ROBOTS_PAGINATED_ENABLED      = 'mageos_seo_general/robots_meta/paginated_enabled';
     public const XML_ROBOTS_PAGINATED              = 'mageos_seo_general/robots_meta/paginated_robots';
+    public const XML_ROBOTS_FILTERED_ENABLED       = 'mageos_seo_general/robots_meta/filtered_enabled';
+    public const XML_ROBOTS_FILTERED               = 'mageos_seo_general/robots_meta/filtered_robots';
 
     /**
      * Core's Design → Search Engine Robots, which a page keeps when this module has no directive.
@@ -370,6 +372,36 @@ class Config implements StorefrontSettingsInterface
     {
         return (string) $this->scopeConfig->getValue(
             self::XML_ROBOTS_PAGINATED,
+            ScopeInterface::SCOPE_STORE,
+            $storeId
+        );
+    }
+
+    /**
+     * Check whether a dedicated robots meta is applied to category pages with filters applied.
+     *
+     * @param int|string|null $storeId
+     * @return bool
+     */
+    public function isFilteredRobotsEnabled(int|string|null $storeId = null): bool
+    {
+        return (bool) $this->scopeConfig->getValue(
+            self::XML_ROBOTS_FILTERED_ENABLED,
+            ScopeInterface::SCOPE_STORE,
+            $storeId
+        );
+    }
+
+    /**
+     * Return the robots meta value applied to category pages with filters applied.
+     *
+     * @param int|string|null $storeId
+     * @return string
+     */
+    public function getRobotsFiltered(int|string|null $storeId = null): string
+    {
+        return (string) $this->scopeConfig->getValue(
+            self::XML_ROBOTS_FILTERED,
             ScopeInterface::SCOPE_STORE,
             $storeId
         );
