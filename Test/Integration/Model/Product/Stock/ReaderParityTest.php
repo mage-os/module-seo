@@ -138,15 +138,15 @@ class ReaderParityTest extends TestCase
     }
 
     /**
-     * The installation's own StockReader, with MSI's InventorySales missing: CatalogInventory's stock.
+     * The installation's own StockReader reads CatalogInventory when InventorySales is disabled.
      *
      * @return void
      */
     public function testWithoutMsiTheResolverReadsCatalogInventory(): void
     {
         $moduleList = $this->createStub(ModuleListInterface::class);
-        $moduleList->method('getOne')->willReturnCallback(
-            static fn (string $name): ?array => $name === 'Magento_InventorySales' ? null : ['name' => $name]
+        $moduleList->method('has')->willReturnCallback(
+            static fn (string $name): bool => $name !== 'Magento_InventorySales'
         );
         // The fixtures' saves may have cached stock statuses read before the indexer ran; a
         // storefront request starts with none.

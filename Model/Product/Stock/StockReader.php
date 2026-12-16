@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MageOS\Seo\Model\Product\Stock;
 
+use Magento\Framework\Component\ComponentRegistrar;
+use Magento\Framework\Component\ComponentRegistrarInterface;
 use Magento\Framework\Module\ModuleListInterface;
 
 /**
@@ -14,10 +16,8 @@ use Magento\Framework\Module\ModuleListInterface;
  * MsiStockReader reads through. Magento_InventorySalesApi declares them, but can be enabled while
  * neither is.
  *
- * "Installed and enabled" is ModuleListInterface::getOne(): registered with the component registrar
- * and enabled in config.php. ModuleManager::isEnabled() reads config.php alone, and says yes for a
- * package composer has removed while config.php still lists it. Both are lookups in the module list
- * already loaded at bootstrap: choosing costs no query.
+ * A module can still be enabled in config.php after Composer removes its package. Check both the
+ * enabled flag and the registered path so choosing a reader never needs to parse module.xml.
  */
 class StockReader implements StockReaderInterface
 {
@@ -30,11 +30,13 @@ class StockReader implements StockReaderInterface
      * @param ModuleListInterface $moduleList
      * @param CatalogInventoryStockReader $catalogInventory
      * @param MsiStockReader $msi
+     * @param ComponentRegistrarInterface $componentRegistrar
      */
     public function __construct(
         private readonly ModuleListInterface         $moduleList,
         private readonly CatalogInventoryStockReader $catalogInventory,
-        private readonly MsiStockReader              $msi
+        private readonly MsiStockReader              $msi,
+        private readonly ComponentRegistrarInterface $componentRegistrar
     ) {
     }
 
@@ -62,7 +64,9 @@ class StockReader implements StockReaderInterface
     private function reader(): StockReaderInterface
     {
         foreach (self::MSI_MODULES as $module) {
-            if ($this->moduleList->getOne($module) === null) {
+            if (!$this->moduleList->has($module)
+                || $this->componentRegistrar->getPath(ComponentRegistrar::MODULE, $module) === null
+            ) {
                 return $this->catalogInventory;
             }
         }

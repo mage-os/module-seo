@@ -158,9 +158,9 @@ read, its availability is left out too, since a variant not read may be in stock
 MSI is optional. `Model\Product\Stock\StockReader` chooses where availability reads stock:
 
 - **MSI's stock index**, for the stock the website sells from, while `Magento_InventorySales` and
-  `Magento_InventoryIndexer` are installed and enabled: registered, and enabled in `config.php`, as
-  `ModuleListInterface::getOne()` sees them. `ModuleManager::isEnabled()` would not do: it reads
-  `config.php` alone, and says yes for a package composer has removed.
+  `Magento_InventoryIndexer` are both installed and enabled. `ModuleListInterface::has()` checks
+  `config.php` and `ComponentRegistrarInterface::getPath()` checks that each module is still
+  registered. Neither lookup reads `module.xml`.
 - **CatalogInventory's** otherwise: `cataloginventory_stock_status`, the one stock a store without
   MSI has. It is the table MSI itself reads for its default stock, so a website on the default stock
   gets the same availability either way.
