@@ -18,9 +18,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * Stock from MSI's index, through MSI's services fetched when the reader runs: MSI is optional.
  *
- * MSI's interfaces exist only where MSI is installed. The mutation-testing run works from the module
- * directory alone, where composer has only suggested them, and excludes this group; the unit job,
- * which runs inside an installation, does not.
+ * The standalone mutation run excludes the msi group. The unit suite also runs on installations
+ * such as Mage-OS Minimal, where the interfaces used by the test doubles are absent.
  *
  * @group msi
  */
@@ -36,6 +35,18 @@ class MsiStockReaderTest extends TestCase
      * @var array<string, int> website code => its MSI stock
      */
     private array $stocks = ['base' => 1, 'eu' => 2];
+
+    /**
+     * @inheritdoc
+     */
+    protected function setUp(): void
+    {
+        foreach ([GetStockItemsDataInterface::class, StockResolverInterface::class, StockInterface::class] as $type) {
+            if (!interface_exists($type)) {
+                $this->markTestSkipped("The MSI stock reader tests require {$type}.");
+            }
+        }
+    }
 
     public function testEachRowIsReadAndAProductWithoutOneLeftOut(): void
     {
