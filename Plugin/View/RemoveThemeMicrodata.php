@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace MageOS\Seo\Plugin\View;
 
 use Magento\Framework\App\Response\Http as HttpResponse;
-use Magento\Framework\App\ResponseInterface;
-use Magento\Framework\View\Result\Layout;
 use MageOS\Seo\Model\Config;
 use MageOS\Seo\Model\Product\SchemaRegistry;
 use Psr\Log\LoggerInterface;
@@ -23,9 +21,9 @@ use Psr\Log\LoggerInterface;
  * the `<meta>` and `<link>` elements that exist only to carry an `itemprop`.
  *
  * Only on a page whose product node this module built (SchemaRegistry has one once the page has
- * rendered), and while Remove the Theme's Product Microdata is on. The response is rewritten after
- * rendering, before the page cache stores it, as core's JsFooterPlugin moves scripts. Script and
- * style elements are left as they are: their text is not markup.
+ * rendered), and while Remove the Theme's Product Microdata is on. Strip the rendered HTML as it
+ * enters the response so the built-in page cache stores the same page the visitor receives.
+ * Script and style elements are left as they are.
  */
 class RemoveThemeMicrodata
 {
@@ -59,35 +57,27 @@ class RemoveThemeMicrodata
     /**
      * Strip the microdata from the rendered product page.
      *
-     * @param Layout $subject
-     * @param Layout $result
-     * @param ResponseInterface $httpResponse
-     * @return Layout
+     * @param HttpResponse $subject
+     * @param mixed $value
+     * @return string[]|null
      * @SuppressWarnings("PHPMD.UnusedFormalParameter")
      */
-    public function afterRenderResult(Layout $subject, Layout $result, ResponseInterface $httpResponse): Layout
+    public function beforeAppendBody(HttpResponse $subject, mixed $value): ?array
     {
-        if (!$httpResponse instanceof HttpResponse
-            || !$this->schemaRegistry->has()
-            || !$this->seoConfig->isThemeMicrodataRemoved()
-        ) {
-            return $result;
+        if (!$this->schemaRegistry->has() || !$this->seoConfig->isThemeMicrodataRemoved() || !\is_string($value)) {
+            return null;
         }
 
-        $content  = (string) $httpResponse->getContent();
-        $stripped = $this->strip($content);
+        $stripped = $this->strip($value);
         if ($stripped === null) {
             // A pattern gave up (PCRE's backtrack limit, say): the page goes out as rendered.
             $this->logger->warning(
                 'MageOS_Seo: the theme\'s microdata was left on a product page: ' . preg_last_error_msg()
             );
-            return $result;
-        }
-        if ($stripped !== $content) {
-            $httpResponse->setContent($stripped);
+            return null;
         }
 
-        return $result;
+        return [$stripped];
     }
 
     /**

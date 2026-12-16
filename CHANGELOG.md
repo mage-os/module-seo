@@ -17,6 +17,10 @@ hardcoded version field).
 
 ### Fixed
 
+- **The built-in full-page cache served duplicate product markup**
+  ([#70](https://github.com/mage-os/module-seo/issues/70)). The cache stored the page before SEO
+  removed the theme's product microdata. SEO now filters the rendered HTML as Magento appends it
+  to the response, so cache hits and misses carry the same product markup.
 - **CMS pages without a URL rewrite had no hreflang alternates**
   ([#57](https://github.com/mage-os/module-seo/issues/57)). CMS links were read from `url_rewrite`
   alone, but core serves a CMS page by its identifier and lists it in the sitemap whether or not it
