@@ -1,6 +1,6 @@
 # Organisation Settings
 
-The Organisation record provides the site identity data used in the `Organization` and `WebSite` JSON-LD nodes and, when [MageOS_Aeo](https://github.com/mage-os-lab/module-aeo) is installed, in the `/llms.txt` document. It must be configured before the site goes live — without it, those nodes will output empty values.
+The Organisation record provides the site identity data used in the `Organization` and `WebSite` JSON-LD nodes and, when [MageOS_Aeo](https://github.com/mage-os-lab/module-aeo) is installed, in the `/llms.txt` document.
 
 ---
 
@@ -176,7 +176,7 @@ record is still worth saving.
 
 ## What happens if Organisation is left blank
 
-- The `OrganizationProvider` returns an empty schema array — no `Organization` or `WebSite` nodes are output in JSON-LD.
+- If the organisation selected for the store view has no name, the module omits both the `Organization` and `WebSite` nodes from JSON-LD.
 - `/llms.txt` uses the store name as the heading but omits the description and social profiles.
 - Google Search Console and schema validators will not flag errors, but rich results that depend on the `Organization` node will not be eligible.
 

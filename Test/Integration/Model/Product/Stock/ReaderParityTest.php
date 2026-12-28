@@ -34,8 +34,8 @@ use PHPUnit\Framework\TestCase;
  * Database isolation is off so the saves' commit callbacks run, and with them the stock indexer.
  * The fixtures remove themselves.
  *
- * The comparisons with MSI need MSI installed: they carry the msi group, for a run without it to
- * exclude. The rest of the class reads CatalogInventory alone.
+ * Only the two comparisons in the msi group require MSI. The CatalogInventory tests run on
+ * installations without it too.
  *
  * @magentoAppArea frontend
  * @magentoDbIsolation disabled
@@ -110,7 +110,7 @@ class ReaderParityTest extends TestCase
     {
         $products = $this->products();
 
-        $fromMsi = Bootstrap::getObjectManager()->create(MsiStockReader::class)->read($products);
+        $fromMsi              = $this->msi()->read($products);
         $fromCatalogInventory = $this->catalogInventory()->read($products);
         ksort($fromMsi);
         ksort($fromCatalogInventory);
@@ -127,7 +127,7 @@ class ReaderParityTest extends TestCase
     public function testTheResolverGivesTheSameAvailabilityThroughEitherReader(): void
     {
         $readers = [
-            'MSI'              => Bootstrap::getObjectManager()->create(MsiStockReader::class),
+            'MSI'              => $this->msi(),
             'CatalogInventory' => $this->catalogInventory(),
         ];
         foreach ($readers as $name => $reader) {
@@ -138,15 +138,15 @@ class ReaderParityTest extends TestCase
     }
 
     /**
-     * The installation's own StockReader, with MSI's InventorySales missing: CatalogInventory's stock.
+     * The installation's own StockReader reads CatalogInventory when InventorySales is disabled.
      *
      * @return void
      */
     public function testWithoutMsiTheResolverReadsCatalogInventory(): void
     {
         $moduleList = $this->createStub(ModuleListInterface::class);
-        $moduleList->method('getOne')->willReturnCallback(
-            static fn (string $name): ?array => $name === 'Magento_InventorySales' ? null : ['name' => $name]
+        $moduleList->method('has')->willReturnCallback(
+            static fn (string $name): bool => $name !== 'Magento_InventorySales'
         );
         // The fixtures' saves may have cached stock statuses read before the indexer ran; a
         // storefront request starts with none.
@@ -191,6 +191,24 @@ class ReaderParityTest extends TestCase
 
         $this->assertSame(0, $queries, 'Answered from the request cache.');
         $this->assertSame($this->catalogInventory()->read($products), $read, 'The rows the table has.');
+    }
+
+    /**
+     * The MSI API can be installed without the modules that implement its two services.
+     *
+     * @return MsiStockReader
+     */
+    private function msi(): MsiStockReader
+    {
+        $objectManager = Bootstrap::getObjectManager();
+        $modules       = $objectManager->get(ModuleListInterface::class);
+        if ($modules->getOne('Magento_InventorySales') === null
+            || $modules->getOne('Magento_InventoryIndexer') === null
+        ) {
+            $this->markTestSkipped('Comparing stock readers requires InventorySales and InventoryIndexer.');
+        }
+
+        return $objectManager->create(MsiStockReader::class);
     }
 
     /**
