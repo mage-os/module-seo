@@ -23,6 +23,13 @@ hardcoded version field).
 
 ### Fixed
 
+- **The built-in full-page cache served duplicate product markup**
+  ([#70](https://github.com/mage-os/module-seo/issues/70)). The cache stored the page before SEO
+  removed the theme's product microdata. SEO now filters the rendered HTML as Magento appends it
+  to the response, so cache hits and misses carry the same product markup.
+  **After upgrading**, run `bin/magento setup:upgrade` without `--keep-generated` or recompile
+  with `bin/magento setup:di:compile` so old interceptors no longer call `afterRenderResult()`.
+  Then run `bin/magento cache:clean full_page` to remove pages cached with the old markup.
 - **Stock reader selection no longer loads module definitions**
   ([#62](https://github.com/mage-os/module-seo/issues/62)). On older releases, checking for MSI
   could parse every registered module's `module.xml` on an uncached product page. The reader now

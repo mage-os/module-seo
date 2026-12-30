@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace MageOS\Seo\Test\Integration\Controller;
 
 use Magento\Catalog\Test\Fixture\Product as ProductFixture;
+use Magento\Framework\App\Cache\Manager as CacheManager;
+use Magento\Framework\App\Http;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\TestCase\AbstractController;
 
@@ -41,6 +43,33 @@ class ProductMicrodataTest extends AbstractController
         $this->assertStringNotContainsString('itemtype=', $body);
         $this->assertStringNotContainsString('itemprop=', $body);
         $this->assertSame('Product', $this->productNode($body)['@type'] ?? null, 'The JSON-LD Product stays.');
+    }
+
+    /**
+     * The built-in cache returns a new response on a hit. Read it from launch() because
+     * getResponse() still holds the response rendered on the miss.
+     *
+     * @magentoCache full_page enabled
+     * @magentoConfigFixture default/system/full_page_cache/caching_application 1
+     * @return void
+     */
+    #[DataFixture(ProductFixture::class, as: 'product')]
+    public function testTheCachedPageAlsoOmitsTheThemesMicrodata(): void
+    {
+        $this->_objectManager->get(CacheManager::class)->clean(['full_page']);
+        $body = $this->productPage('product');
+        $this->assertHeaderPcre('X-Magento-Cache-Debug', '/^MISS$/');
+        $this->assertStringNotContainsString('itemprop=', $body);
+        $product = $this->productNode($body);
+        $this->assertSame('Product', $product['@type'] ?? null);
+
+        $this->getRequest()->setDispatched(false);
+        $hit = $this->_objectManager->get(Http::class)->launch();
+        $this->assertSame('HIT', $hit->getHeader('X-Magento-Cache-Debug')->getFieldValue());
+        $cached = (string) $hit->getBody();
+
+        $this->assertStringNotContainsString('itemprop=', $cached);
+        $this->assertSame($product, $this->productNode($cached));
     }
 
     /**

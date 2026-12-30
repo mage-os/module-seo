@@ -381,11 +381,11 @@ elements for values the page doesn't show. Magento_Review nests its AggregateRat
 in it. Search engines read that as a second Product beside this module's JSON-LD, with fewer
 properties and its own idea of the offer.
 
-With the setting on, `Plugin\View\RemoveThemeMicrodata` removes it from the product page's HTML
-after the page is rendered, the way core's `JsFooterPlugin` rewrites the body:
+With the setting on, `Plugin\View\RemoveThemeMicrodata` removes the following as Magento appends
+the rendered product page to the HTTP response.
 
-- the attributes `itemscope`, `itemtype`, `itemprop`, `itemid` and `itemref`, everywhere on the
-  page: the reviews go with the Product, or they would be Reviews of nothing;
+- The attributes `itemscope`, `itemtype`, `itemprop`, `itemid` and `itemref` throughout the page,
+  including on reviews that would otherwise lose their parent Product.
 - `<meta>` and `<link>` elements that carry `itemprop`, which exist only for the microdata.
 
 The elements themselves stay. It runs only when the page carries this module's Product JSON-LD
