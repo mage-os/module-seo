@@ -61,7 +61,7 @@ class HomeDecorBuilder extends AbstractBuilder
         }
 
         if (\in_array('gtin13', $enabledFields, true)) {
-            $gtin = $overrides['gtin13'] ?? $this->attr($product, 'barcode');
+            $gtin = $overrides['gtin13'] ?? $this->gtinFromAttributes($product);
             if ($gtin !== '') {
                 $schema = $this->applyGtin($schema, (string) $gtin);
             }

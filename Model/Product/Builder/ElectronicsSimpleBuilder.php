@@ -60,12 +60,7 @@ class ElectronicsSimpleBuilder extends AbstractBuilder
         if (\in_array('gtin13', $enabledFields, true)) {
             $gtin = $overrides['gtin13'] ?? '';
             if ($gtin === '') {
-                foreach (['barcode', 'ean', 'gtin'] as $code) {
-                    $gtin = $this->attr($product, $code);
-                    if ($gtin !== '') {
-                        break;
-                    }
-                }
+                $gtin = $this->gtinFromAttributes($product);
             }
             if ($gtin !== '') {
                 $schema = $this->applyGtin($schema, (string) $gtin);

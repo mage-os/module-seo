@@ -23,6 +23,13 @@ hardcoded version field).
 
 ### Fixed
 
+- **UPCs and barcodes in custom attributes were ignored**
+  ([#75](https://github.com/mage-os/module-seo/issues/75)). Each product template read its GTIN from
+  its own short list of attributes, most of them from `barcode` alone. Every template and every
+  variant now reads `gtin13`, `gtin12`, `gtin`, `barcode`, `ean` and `upc`, and outputs the first
+  value that is a valid GTIN. **Additional GTIN Attributes**, under Structured Data (JSON-LD), adds a
+  store's own attribute codes, which are read first. `Model\Product\Variant\GtinReader` takes the
+  module's `Model\Config` and `Model\Product\GtinValidator`.
 - **The built-in full-page cache served duplicate product markup**
   ([#70](https://github.com/mage-os/module-seo/issues/70)). The cache stored the page before SEO
   removed the theme's product microdata. SEO now filters the rendered HTML as Magento appends it

@@ -11,6 +11,7 @@ use MageOS\Seo\Api\ProductSchemaBuilderInterface;
 use MageOS\Seo\Model\Config;
 use MageOS\Seo\Model\Product\GtinValidator;
 use MageOS\Seo\Model\Product\OfferBuilder;
+use MageOS\Seo\Model\Product\Variant\GtinReader;
 use MageOS\Seo\Model\Review\AggregateRatingResolver;
 
 abstract class AbstractBuilder implements ProductSchemaBuilderInterface
@@ -52,6 +53,29 @@ abstract class AbstractBuilder implements ProductSchemaBuilderInterface
     protected function applyGtin(array $schema, string $value): array
     {
         return array_merge($schema, $this->gtinValidator->toProperties($value));
+    }
+
+    /**
+     * The product's first valid GTIN among its barcode attributes, or '' when none has one.
+     *
+     * Reads the attributes added under "Additional GTIN Attributes", then the standard ones. A value
+     * that fails validation is passed over, so an internal code in one attribute doesn't hide the
+     * GTIN in the next.
+     *
+     * @param ProductInterface $product
+     * @return string
+     */
+    protected function gtinFromAttributes(ProductInterface $product): string
+    {
+        $codes = array_unique([...$this->seoConfig->getAdditionalGtinAttributes(), ...GtinReader::ATTRIBUTE_CODES]);
+        foreach ($codes as $code) {
+            $value = $this->attr($product, $code);
+            if ($this->gtinValidator->resolveProperty($value) !== null) {
+                return $value;
+            }
+        }
+
+        return '';
     }
 
     /**

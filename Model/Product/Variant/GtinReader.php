@@ -8,32 +8,38 @@ use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Model\Product;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
 use Magento\Eav\Model\Config as EavConfig;
+use MageOS\Seo\Model\Config;
+use MageOS\Seo\Model\Product\GtinValidator;
 
 /**
  * Reads the GTIN of each variant of a configurable product, in one load.
  *
  * Core's children carry only the attributes used in product listing, and a barcode attribute
  * rarely is, so the values are loaded here: one collection over the variants, selecting the GTIN
- * attributes the install has. A variant's GTIN is its first non-empty value among
- * ATTRIBUTE_CODES, in that order; it is validated where it is written, and left out if it fails.
+ * attributes the install has. A variant's GTIN is its first valid value among the attributes added
+ * under "Additional GTIN Attributes", then ATTRIBUTE_CODES, in that order.
  */
 class GtinReader
 {
     /**
-     * The attribute codes a variant's GTIN is read from, first non-empty wins.
+     * The standard attribute codes a product's or variant's GTIN is read from, first valid value wins.
      */
-    public const ATTRIBUTE_CODES = ['gtin13', 'gtin', 'barcode', 'ean'];
+    public const ATTRIBUTE_CODES = ['gtin13', 'gtin12', 'gtin', 'barcode', 'ean', 'upc'];
 
     /**
      * @param EavConfig $eavConfig
+     * @param Config $seoConfig
+     * @param GtinValidator $gtinValidator
      */
     public function __construct(
-        private readonly EavConfig $eavConfig
+        private readonly EavConfig     $eavConfig,
+        private readonly Config        $seoConfig,
+        private readonly GtinValidator $gtinValidator
     ) {
     }
 
     /**
-     * The raw GTIN of each variant that has one.
+     * The raw GTIN of each variant that has a valid one.
      *
      * @param ProductInterface $product The configurable product
      * @param ProductInterface[] $variants Its children to read
@@ -43,7 +49,13 @@ class GtinReader
     {
         /** @var \Magento\Catalog\Model\Product $product */
         $type  = $product->getTypeInstance();
-        $codes = array_values(array_filter(self::ATTRIBUTE_CODES, fn (string $code): bool => $this->exists($code)));
+        $codes = array_values(array_filter(
+            array_unique([
+                ...$this->seoConfig->getAdditionalGtinAttributes((int) $product->getStoreId()),
+                ...self::ATTRIBUTE_CODES,
+            ]),
+            fn (string $code): bool => $this->exists($code)
+        ));
         $ids   = array_map(static fn (ProductInterface $variant): int => (int) $variant->getId(), $variants);
         if ($codes === [] || $ids === [] || !$type instanceof Configurable) {
             return [];
@@ -60,7 +72,7 @@ class GtinReader
         foreach ($collection as $variant) {
             foreach ($codes as $code) {
                 $value = trim((string) $variant->getData($code));
-                if ($value !== '') {
+                if ($this->gtinValidator->resolveProperty($value) !== null) {
                     $gtins[(int) $variant->getId()] = $value;
                     break;
                 }

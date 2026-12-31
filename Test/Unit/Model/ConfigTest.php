@@ -278,6 +278,19 @@ class ConfigTest extends TestCase
         $this->assertSame([], $this->config([])->getSpeakableCssSelectors(self::STORE_ID));
     }
 
+    public function testTheAdditionalGtinAttributesAreSplitAndCleaned(): void
+    {
+        $path = Config::XML_SD_ADDITIONAL_GTIN_ATTRIBUTES;
+
+        $this->assertSame(
+            ['erp_upc', 'c2c_upc', 'pim_ean'],
+            $this->config([$path => " erp_upc, c2c_upc,,\r\npim_ean erp_upc 1st no-code a/b "])
+                ->getAdditionalGtinAttributes(self::STORE_ID)
+        );
+        $this->assertSame([$path, ScopeInterface::SCOPE_STORE, self::STORE_ID], end($this->reads));
+        $this->assertSame([], $this->config([])->getAdditionalGtinAttributes(self::STORE_ID));
+    }
+
     public function testTheReturnPolicyUrlIsReadOnlyWhileTheReturnPolicyIsOn(): void
     {
         $enabled = Config::XML_RETURN_POLICY_ENABLED;
