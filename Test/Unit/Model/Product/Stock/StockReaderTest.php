@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace MageOS\Seo\Test\Unit\Model\Product\Stock;
 
 use Magento\Catalog\Api\Data\ProductInterface;
+use Magento\Framework\Component\ComponentRegistrar;
+use Magento\Framework\Component\ComponentRegistrarInterface;
 use Magento\Framework\Module\ModuleListInterface;
 use MageOS\Seo\Model\Product\Stock\CatalogInventoryStockReader;
 use MageOS\Seo\Model\Product\Stock\MsiStockReader;
@@ -18,6 +20,11 @@ use PHPUnit\Framework\TestCase;
  */
 class StockReaderTest extends TestCase
 {
+    /**
+     * The two modules that implement the MSI services used by the reader.
+     */
+    private const MSI_MODULES = ['Magento_InventorySales', 'Magento_InventoryIndexer'];
+
     public function testMsisStockIsReadWhileItsModulesAreInstalledAndEnabled(): void
     {
         $rows = ['a' => ['salable' => true, 'quantity' => 1.0]];
@@ -29,9 +36,10 @@ class StockReaderTest extends TestCase
         $catalogInventory->expects($this->never())->method('getCurrentStockId');
 
         $reader = new StockReader(
-            $this->moduleList(['Magento_InventorySales', 'Magento_InventoryIndexer']),
+            $this->moduleList(self::MSI_MODULES),
             $catalogInventory,
-            $msi
+            $msi,
+            $this->registrar(self::MSI_MODULES)
         );
 
         $this->assertSame($rows, $reader->read([$this->createStub(ProductInterface::class)]));
@@ -40,11 +48,12 @@ class StockReaderTest extends TestCase
 
     /**
      * @dataProvider withoutMsi
-     * @param string[] $modules The installed and enabled modules
+     * @param string[] $enabled Modules enabled in config.php
+     * @param string[] $registered Modules registered by their packages
      * @return void
      */
     #[DataProvider('withoutMsi')]
-    public function testCatalogInventorysStockIsReadWithoutThem(array $modules): void
+    public function testCatalogInventorysStockIsReadWithoutThem(array $enabled, array $registered): void
     {
         $rows = ['a' => ['salable' => false, 'quantity' => 0.0]];
         $msi  = $this->createMock(MsiStockReader::class);
@@ -54,39 +63,62 @@ class StockReaderTest extends TestCase
         $catalogInventory->expects($this->once())->method('read')->willReturn($rows);
         $catalogInventory->expects($this->once())->method('getCurrentStockId')->willReturn(1);
 
-        $reader = new StockReader($this->moduleList($modules), $catalogInventory, $msi);
+        $reader = new StockReader(
+            $this->moduleList($enabled),
+            $catalogInventory,
+            $msi,
+            $this->registrar($registered)
+        );
 
         $this->assertSame($rows, $reader->read([$this->createStub(ProductInterface::class)]));
         $this->assertSame(1, $reader->getCurrentStockId());
     }
 
     /**
-     * @return array<string, array{string[]}>
+     * @return array<string, array{string[], string[]}>
      */
     public static function withoutMsi(): array
     {
         return [
-            'neither module'          => [[]],
-            'no InventoryIndexer'     => [['Magento_InventorySales']],
-            'no InventorySales'       => [['Magento_InventoryIndexer']],
-            // It declares the interfaces, but implements neither.
-            'only InventorySalesApi'  => [['Magento_InventorySalesApi']],
+            'neither module'            => [[], []],
+            'InventoryIndexer disabled' => [['Magento_InventorySales'], self::MSI_MODULES],
+            'InventorySales disabled'   => [['Magento_InventoryIndexer'], self::MSI_MODULES],
+            'InventoryIndexer removed'  => [self::MSI_MODULES, ['Magento_InventorySales']],
+            'InventorySales removed'    => [self::MSI_MODULES, ['Magento_InventoryIndexer']],
+            'only InventorySalesApi'    => [['Magento_InventorySalesApi'], ['Magento_InventorySalesApi']],
         ];
     }
 
     /**
-     * A module list that has the modules given, and no other.
+     * Choosing a reader must not load module definitions.
      *
      * @param string[] $modules
      * @return ModuleListInterface
      */
     private function moduleList(array $modules): ModuleListInterface
     {
-        $moduleList = $this->createStub(ModuleListInterface::class);
-        $moduleList->method('getOne')->willReturnCallback(
-            static fn (string $name): ?array => \in_array($name, $modules, true) ? ['name' => $name] : null
+        $moduleList = $this->createMock(ModuleListInterface::class);
+        $moduleList->expects($this->never())->method('getOne');
+        $moduleList->expects($this->never())->method('getAll');
+        $moduleList->method('has')->willReturnCallback(
+            static fn (string $name): bool => \in_array($name, $modules, true)
         );
 
         return $moduleList;
+    }
+
+    /**
+     * @param string[] $modules
+     * @return ComponentRegistrarInterface
+     */
+    private function registrar(array $modules): ComponentRegistrarInterface
+    {
+        $registrar = $this->createStub(ComponentRegistrarInterface::class);
+        $registrar->method('getPath')->willReturnMap(array_map(
+            static fn (string $name): array => [ComponentRegistrar::MODULE, $name, '/modules/' . $name],
+            $modules
+        ));
+
+        return $registrar;
     }
 }

@@ -78,6 +78,12 @@ class ConfigTest extends TestCase
                 [self::STORE_ID],
                 $store,
             ],
+            'filtered robots'     => [
+                'isFilteredRobotsEnabled',
+                Config::XML_ROBOTS_FILTERED_ENABLED,
+                [self::STORE_ID],
+                $store,
+            ],
             'cms canonical'       => [
                 'isCmsCanonicalEnabled',
                 Config::XML_CANONICAL_CMS_ENABLED,
@@ -151,6 +157,7 @@ class ConfigTest extends TestCase
             'search results robots' => ['getRobotsSearchDefault', Config::XML_ROBOTS_SEARCH_DEFAULT],
             'core default robots'  => ['getRobotsCoreDefault', Config::XML_ROBOTS_CORE_DEFAULT],
             'paginated robots'     => ['getRobotsPaginated', Config::XML_ROBOTS_PAGINATED],
+            'filtered robots'      => ['getRobotsFiltered', Config::XML_ROBOTS_FILTERED],
         ];
     }
 

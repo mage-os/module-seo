@@ -26,11 +26,10 @@
     </type>
 
     <!--
-        Remove the theme's Product microdata from a product page this module describes (review M9),
-        while Remove the Theme's Product Microdata is on. After rendering, as core's JsFooterPlugin
-        rewrites the body, and before the page cache stores the response.
+        Page and Layout append the rendered HTML before the built-in page cache saves the
+        response. An afterRenderResult plugin can run after that save (issue #70).
     -->
-    <type name="Magento\Framework\View\Result\Layout">
+    <type name="Magento\Framework\App\Response\Http">
         <plugin name="mageos_seo_remove_theme_microdata" type="MageOS\Seo\Plugin\View\RemoveThemeMicrodata"/>
     </type>
 

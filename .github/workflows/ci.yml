@@ -16,7 +16,7 @@ jobs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
-      - uses: graycoreio/github-actions-magento2/supported-version@v9.5.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/supported-version@v10.0.0 # x-release-please-version
         id: supported-version
         with:
           project: ecosystem
@@ -36,9 +36,12 @@ jobs:
         run: echo "$MATRIX"
   check-extension:
     needs: compute_matrix
-    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@v9.5.0 # x-release-please-version
+    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@v10.0.0 # x-release-please-version
     with:
       matrix: ${{ needs.compute_matrix.outputs.matrix }}
+      # Magento 2.4.8 treats a missing cache tag file as a fixture failure with 1.4.9.
+      # Remove this CI constraint once colinmollenhour/Cm_Cache_Backend_File#44 ships.
+      extra_requirements: 'colinmollenhour/cache-backend-file:!=1.4.9'
     secrets:
       composer_auth: ${{ secrets.COMPOSER_AUTH }}
 

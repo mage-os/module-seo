@@ -158,9 +158,9 @@ read, its availability is left out too, since a variant not read may be in stock
 MSI is optional. `Model\Product\Stock\StockReader` chooses where availability reads stock:
 
 - **MSI's stock index**, for the stock the website sells from, while `Magento_InventorySales` and
-  `Magento_InventoryIndexer` are installed and enabled: registered, and enabled in `config.php`, as
-  `ModuleListInterface::getOne()` sees them. `ModuleManager::isEnabled()` would not do: it reads
-  `config.php` alone, and says yes for a package composer has removed.
+  `Magento_InventoryIndexer` are both installed and enabled. `ModuleListInterface::has()` checks
+  `config.php` and `ComponentRegistrarInterface::getPath()` checks that each module is still
+  registered. Neither lookup reads `module.xml`.
 - **CatalogInventory's** otherwise: `cataloginventory_stock_status`, the one stock a store without
   MSI has. It is the table MSI itself reads for its default stock, so a website on the default stock
   gets the same availability either way.
@@ -381,11 +381,11 @@ elements for values the page doesn't show. Magento_Review nests its AggregateRat
 in it. Search engines read that as a second Product beside this module's JSON-LD, with fewer
 properties and its own idea of the offer.
 
-With the setting on, `Plugin\View\RemoveThemeMicrodata` removes it from the product page's HTML
-after the page is rendered, the way core's `JsFooterPlugin` rewrites the body:
+With the setting on, `Plugin\View\RemoveThemeMicrodata` removes the following as Magento appends
+the rendered product page to the HTTP response.
 
-- the attributes `itemscope`, `itemtype`, `itemprop`, `itemid` and `itemref`, everywhere on the
-  page: the reviews go with the Product, or they would be Reviews of nothing;
+- The attributes `itemscope`, `itemtype`, `itemprop`, `itemid` and `itemref` throughout the page,
+  including on reviews that would otherwise lose their parent Product.
 - `<meta>` and `<link>` elements that carry `itemprop`, which exist only for the microdata.
 
 The elements themselves stay. It runs only when the page carries this module's Product JSON-LD
