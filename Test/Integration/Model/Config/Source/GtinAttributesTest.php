@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MageOS\Seo\Test\Integration\Model\Config\Source;
+
+use Magento\TestFramework\Fixture\DataFixture;
+use Magento\TestFramework\Helper\Bootstrap;
+use MageOS\Seo\Model\Config\Source\GtinAttributes;
+use MageOS\Seo\Test\Integration\Fixture\ProductAttribute as AttributeFixture;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * @magentoDbIsolation enabled
+ */
+class GtinAttributesTest extends TestCase
+{
+    /**
+     * @return void
+     */
+    #[
+        DataFixture(
+            AttributeFixture::class,
+            ['attribute_code' => 'erp_upc', 'frontend_label' => 'ERP UPC', 'frontend_input' => 'text']
+        ),
+        DataFixture(AttributeFixture::class, ['attribute_code' => 'erp_select', 'frontend_label' => 'ERP Select']),
+        DataFixture(AttributeFixture::class, ['attribute_code' => 'barcode', 'frontend_input' => 'text'])
+    ]
+    public function testListsTheStoresOwnTextAndDropdownAttributes(): void
+    {
+        $options = array_column(
+            Bootstrap::getObjectManager()->create(GtinAttributes::class)->toOptionArray(),
+            'label',
+            'value'
+        );
+
+        $this->assertSame('ERP UPC (erp_upc)', $options['erp_upc'] ?? null);
+        $this->assertSame('ERP Select (erp_select)', $options['erp_select'] ?? null);
+        foreach (['barcode', 'sku', 'name', 'media_gallery', 'description', 'status'] as $code) {
+            $this->assertArrayNotHasKey($code, $options);
+        }
+    }
+}

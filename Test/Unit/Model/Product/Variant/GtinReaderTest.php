@@ -56,6 +56,30 @@ class GtinReaderTest extends TestCase
         $this->assertSame([7 => self::UPC], $gtins);
     }
 
+    public function testReadsTheLabelOfADropdown(): void
+    {
+        $gtins = $this->read(
+            ['erp_select', 'barcode'],
+            ['erp_select'],
+            [7 => ['erp_select' => '41', 'barcode' => self::EAN], 8 => ['erp_select' => '42', 'barcode' => self::EAN]],
+            true,
+            ['erp_select' => [41 => self::UPC]]
+        );
+
+        $this->assertSame([7 => self::UPC, 8 => self::EAN], $gtins);
+    }
+
+    public function testPassesOverAnAttributeThatHoldsAnArray(): void
+    {
+        $gtins = $this->read(
+            ['media_gallery', 'upc'],
+            ['media_gallery'],
+            [7 => ['media_gallery' => ['images' => []], 'upc' => self::UPC]]
+        );
+
+        $this->assertSame([7 => self::UPC], $gtins);
+    }
+
     public function testLoadsNothingWhenTheInstallHasNoGtinAttribute(): void
     {
         $this->assertSame([], $this->read([], ['c2c_upc'], [7 => ['c2c_upc' => self::UPC]], false));
@@ -77,19 +101,29 @@ class GtinReaderTest extends TestCase
     /**
      * @param string[] $installed The attribute codes the install has
      * @param string[] $additional The codes under "Additional GTIN Attributes"
-     * @param array<int, array<string, string>> $values Variant ID => attribute values
+     * @param array<int, array<string, mixed>> $values Variant ID => attribute values
      * @param bool $loads Whether the variants are expected to be loaded
+     * @param array<string, array<int, string>> $options Dropdown code => option ID => label
      * @return array<int, string>
      */
-    private function read(array $installed, array $additional, array $values, bool $loads = true): array
-    {
+    private function read(
+        array $installed,
+        array $additional,
+        array $values,
+        bool $loads = true,
+        array $options = []
+    ): array {
         $variants = [];
         foreach ($values as $id => $data) {
             $variant = $this->createStub(Product::class);
             // As the database returns it.
             $variant->method('getId')->willReturn((string) $id);
             $variant->method('getData')->willReturnCallback(
-                static fn (string $key): ?string => $data[$key] ?? null
+                static fn (string $key): mixed => $data[$key] ?? null
+            );
+            // False for an option that is gone, as core returns it.
+            $variant->method('getAttributeText')->willReturnCallback(
+                static fn (string $key): string|false => $options[$key][(int) $data[$key]] ?? false
             );
             $variants[] = $variant;
         }
@@ -126,9 +160,10 @@ class GtinReaderTest extends TestCase
 
         $eavConfig = $this->createStub(EavConfig::class);
         $eavConfig->method('getAttribute')->willReturnCallback(
-            function (string $entity, string $code) use ($installed): AbstractAttribute {
+            function (string $entity, string $code) use ($installed, $options): AbstractAttribute {
                 $attribute = $this->createStub(AbstractAttribute::class);
                 $attribute->method('getId')->willReturn(\in_array($code, $installed, true) ? 1 : null);
+                $attribute->method('usesSource')->willReturn(isset($options[$code]));
 
                 return $attribute;
             }

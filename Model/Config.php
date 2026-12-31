@@ -228,8 +228,6 @@ class Config implements StorefrontSettingsInterface
     /**
      * The product attribute codes a GTIN is read from before the standard ones.
      *
-     * Separated by commas, spaces or line breaks. Anything that can't be an attribute code is left out.
-     *
      * @param int|string|null $storeId
      * @return string[]
      */
@@ -240,9 +238,8 @@ class Config implements StorefrontSettingsInterface
             ScopeInterface::SCOPE_STORE,
             $storeId
         );
-        $codes = preg_split('/[\s,]+/', $raw) ?: [];
 
-        return array_values(array_unique(preg_grep('/^[a-z][a-z0-9_]*$/i', $codes) ?: []));
+        return $raw === '' ? [] : explode(',', $raw);
     }
 
     /**

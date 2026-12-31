@@ -57,7 +57,7 @@ class ToyBuilder extends AbstractBuilder
         }
 
         if (\in_array('gtin13', $enabledFields, true)) {
-            $gtin = $overrides['gtin13'] ?? $this->gtinFromAttributes($product);
+            $gtin = $overrides['gtin13'] ?? $this->gtinFromAttributes($product, $overrides);
             if ($gtin !== '') {
                 $schema = $this->applyGtin($schema, (string) $gtin);
             }

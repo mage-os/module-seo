@@ -27,8 +27,10 @@ hardcoded version field).
   ([#75](https://github.com/mage-os/module-seo/issues/75)). Each product template read its GTIN from
   its own short list of attributes, most of them from `barcode` alone. Every template and every
   variant now reads `gtin13`, `gtin12`, `gtin`, `barcode`, `ean` and `upc`, and outputs the first
-  value that is a valid GTIN. **Additional GTIN Attributes**, under Structured Data (JSON-LD), adds a
-  store's own attribute codes, which are read first. `Model\Product\Variant\GtinReader` takes the
+  value that is a valid GTIN. **Additional GTIN Attributes**, under Structured Data (JSON-LD), adds the
+  store's own text and dropdown attributes, which are read first. Dropdown attributes are read by their option's
+  label, on the product's page and in `hasVariant` alike, and a GTIN override of any length replaces
+  the attributes' GTIN instead of being output next to it. `Model\Product\Variant\GtinReader` takes the
   module's `Model\Config` and `Model\Product\GtinValidator`.
 - **The built-in full-page cache served duplicate product markup**
   ([#70](https://github.com/mage-os/module-seo/issues/70)). The cache stored the page before SEO

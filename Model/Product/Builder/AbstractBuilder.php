@@ -16,6 +16,8 @@ use MageOS\Seo\Model\Review\AggregateRatingResolver;
 
 abstract class AbstractBuilder implements ProductSchemaBuilderInterface
 {
+    private const GTIN_PROPERTIES = ['gtin', 'gtin8', 'gtin12', 'gtin13', 'gtin14'];
+
     /**
      * All collaborators are required: Magento's ObjectManager passes the default value
      * for optional constructor parameters unless di.xml configures them per consumer,
@@ -60,13 +62,19 @@ abstract class AbstractBuilder implements ProductSchemaBuilderInterface
      *
      * Reads the attributes added under "Additional GTIN Attributes", then the standard ones. A value
      * that fails validation is passed over, so an internal code in one attribute doesn't hide the
-     * GTIN in the next.
+     * GTIN in the next. No attribute is read when an override sets a GTIN: the product would
+     * otherwise carry two that disagree.
      *
      * @param ProductInterface $product
+     * @param mixed[] $overrides
      * @return string
      */
-    protected function gtinFromAttributes(ProductInterface $product): string
+    protected function gtinFromAttributes(ProductInterface $product, array $overrides): string
     {
+        if ($this->hasGtinOverride($overrides)) {
+            return '';
+        }
+
         $codes = array_unique([...$this->seoConfig->getAdditionalGtinAttributes(), ...GtinReader::ATTRIBUTE_CODES]);
         foreach ($codes as $code) {
             $value = $this->attr($product, $code);
@@ -76,6 +84,27 @@ abstract class AbstractBuilder implements ProductSchemaBuilderInterface
         }
 
         return '';
+    }
+
+    /**
+     * Whether applyOverrides() will set a GTIN: a valid one, under a key that isn't a template field.
+     *
+     * @param mixed[] $overrides
+     * @return bool
+     */
+    protected function hasGtinOverride(array $overrides): bool
+    {
+        $gtins = array_diff_key(
+            array_intersect_key($overrides, array_flip(self::GTIN_PROPERTIES)),
+            $this->getAvailableFields()
+        );
+        foreach ($gtins as $gtin) {
+            if ($this->gtinValidator->resolveProperty((string) $gtin) !== null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -149,7 +178,7 @@ abstract class AbstractBuilder implements ProductSchemaBuilderInterface
     }
 
     /**
-     * Read a product attribute value safely, returning empty string if unset.
+     * Read a product attribute value safely, returning empty string if unset or not a single value.
      *
      * @param \Magento\Catalog\Api\Data\ProductInterface $product
      * @param string $code
@@ -159,7 +188,8 @@ abstract class AbstractBuilder implements ProductSchemaBuilderInterface
     {
         /** @var \Magento\Catalog\Model\Product $product */
         $value = $product->getData($code);
-        if ($value === null || $value === false || $value === '') {
+        // An attribute such as media_gallery holds an array.
+        if (!\is_scalar($value) || $value === false || $value === '') {
             return '';
         }
         // For select attributes, resolve label
@@ -200,7 +230,7 @@ abstract class AbstractBuilder implements ProductSchemaBuilderInterface
             }
             // GTIN overrides go through validation like attribute values, so a raw
             // override can never emit an invalid gtin property.
-            if (\in_array($key, ['gtin', 'gtin8', 'gtin12', 'gtin13', 'gtin14'], true)) {
+            if (\in_array($key, self::GTIN_PROPERTIES, true)) {
                 unset($schema[$key]);
                 $schema = $this->applyGtin($schema, (string) $value);
                 continue;

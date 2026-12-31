@@ -69,9 +69,10 @@ class GtinReader
             ->setStoreId((int) $product->getStoreId());
 
         $gtins = [];
+        /** @var Product $variant */
         foreach ($collection as $variant) {
             foreach ($codes as $code) {
-                $value = trim((string) $variant->getData($code));
+                $value = $this->value($variant, $code);
                 if ($this->gtinValidator->resolveProperty($value) !== null) {
                     $gtins[(int) $variant->getId()] = $value;
                     break;
@@ -80,6 +81,26 @@ class GtinReader
         }
 
         return $gtins;
+    }
+
+    /**
+     * The attribute's value as the store shows it: the option's label for a dropdown, not its ID.
+     *
+     * The same value the product's own page reads (AbstractBuilder::attr()).
+     *
+     * @param Product $variant
+     * @param string $code
+     * @return string '' when it has none, or not a single value
+     */
+    private function value(Product $variant, string $code): string
+    {
+        $value = $variant->getData($code);
+        if (is_numeric($value) && $this->eavConfig->getAttribute(Product::ENTITY, $code)->usesSource()) {
+            $label = $variant->getAttributeText($code);
+            $value = \is_string($label) && $label !== '' ? $label : $value;
+        }
+
+        return \is_scalar($value) ? trim((string) $value) : '';
     }
 
     /**

@@ -75,10 +75,13 @@ Leave empty for none.</comment>
                     <comment>A configurable product with up to this many sellable children is described as a ProductGroup, each child a variant with its own offer. One with more is a single Product with an AggregateOffer over its whole price range, rather than a list cut short. 0 describes every configurable that way. Default: 50.</comment>
                     <validate>validate-digits</validate>
                 </field>
-                <field id="additional_gtin_attributes" translate="label comment" type="text"
+                <field id="additional_gtin_attributes" translate="label comment" type="multiselect"
                        sortOrder="55" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Additional GTIN Attributes</label>
-                    <comment>Product attribute codes that hold a barcode (GTIN, UPC, EAN), separated by commas, e.g. erp_upc. They are read before the standard ones: gtin13, gtin12, gtin, barcode, ean, upc. The first valid GTIN is output, on products whose category has its template's GTIN field enabled.</comment>
+                    <comment>Your own text and dropdown attributes that hold a barcode (GTIN, UPC, EAN). They are read in the order listed here, before the standard ones: gtin13, gtin12, gtin, barcode, ean, upc. The first valid GTIN is output, on products whose category has its template's GTIN field enabled.</comment>
+                    <source_model>MageOS\Seo\Model\Config\Source\GtinAttributes</source_model>
+                    <backend_model>MageOS\Seo\Model\Config\Backend\GtinAttributes</backend_model>
+                    <can_be_empty>1</can_be_empty>
                 </field>
                 <field id="publish_zero_price" translate="label comment" type="select"
                        sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1">

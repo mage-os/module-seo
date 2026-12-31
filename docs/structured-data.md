@@ -269,10 +269,12 @@ filling the log.
 
 A product's GTIN is output when its category enables its template's GTIN field (`gtin13`). The value comes from a category or product override, else from the first of these attributes that holds a valid GTIN:
 
-1. The codes under Stores → Configuration → MageOS SEO → SEO → Structured Data (JSON-LD) → *Additional GTIN Attributes*, in the order given. Use it when an ERP or PIM import keeps the barcode in an attribute of its own, such as `erp_upc`.
+1. The attributes chosen under Stores → Configuration → MageOS SEO → SEO → Structured Data (JSON-LD) → *Additional GTIN Attributes*, in alphabetical order of their codes. The list offers the text and dropdown attributes created in the store. Use it when an ERP or PIM import keeps the barcode in an attribute of its own, such as `erp_upc`.
 2. `gtin13`, `gtin12`, `gtin`, `barcode`, `ean`, `upc`.
 
-A valid GTIN has 8, 12, 13 or 14 digits (spaces and hyphens are allowed) and a correct check digit. It is written under the property for its length: a 12-digit UPC in `upc` or `barcode` becomes `gtin12`. A value that isn't valid is passed over, and with no valid value the product has no GTIN.
+A valid GTIN has 8, 12, 13 or 14 digits (spaces and hyphens are allowed) and a correct check digit. It is written under the property for its length: a 12-digit UPC in `upc` or `barcode` becomes `gtin12`. A dropdown attribute is read by its option's label in the store. A value that isn't valid is passed over, and with no valid value the product has no GTIN.
+
+A valid GTIN override wins whatever its length: with a `gtin14` override, no attribute is read.
 
 The Book template's ISBN field, when enabled, is read from `isbn` or `barcode` and takes the GTIN field's place.
 

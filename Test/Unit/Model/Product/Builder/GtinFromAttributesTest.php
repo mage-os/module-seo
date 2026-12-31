@@ -46,6 +46,7 @@ class GtinFromAttributesTest extends TestCase
 
     private const UPC = '036000291452';
     private const EAN = '4006381333931';
+    private const GTIN14 = '10012345000017';
 
     /**
      * @return array<string, array{class-string<AbstractBuilder>}>
@@ -133,14 +134,98 @@ class GtinFromAttributesTest extends TestCase
     }
 
     /**
+     * @dataProvider templates
      * @param class-string<AbstractBuilder> $class
-     * @param array<string, string> $attributes
-     * @param string[] $additional The codes under "Additional GTIN Attributes"
-     * @param array<string, string> $overrides
+     * @return void
+     */
+    #[DataProvider('templates')]
+    public function testAnOverrideOfAnotherLengthWinsOverTheAttributes(string $class): void
+    {
+        $schema = $this->build($class, ['upc' => self::UPC], [], ['gtin14' => self::GTIN14]);
+
+        $this->assertSame(['gtin14' => self::GTIN14], $this->gtins($schema));
+    }
+
+    /**
+     * @dataProvider templates
+     * @param class-string<AbstractBuilder> $class
+     * @return void
+     */
+    #[DataProvider('templates')]
+    public function testAnInvalidOverrideLeavesTheAttributes(string $class): void
+    {
+        $schema = $this->build($class, ['upc' => self::UPC], [], ['gtin14' => '10012345000018']);
+
+        $this->assertSame(['gtin12' => self::UPC], $this->gtins($schema));
+    }
+
+    /**
+     * @dataProvider templates
+     * @param class-string<AbstractBuilder> $class
+     * @return void
+     */
+    #[DataProvider('templates')]
+    public function testPassesOverAnAttributeThatHoldsAnArray(string $class): void
+    {
+        $schema = $this->build(
+            $class,
+            ['media_gallery' => ['images' => []], 'upc' => self::UPC],
+            ['media_gallery']
+        );
+
+        $this->assertSame(['gtin12' => self::UPC], $this->gtins($schema));
+    }
+
+    public function testAnOverrideWinsOverTheGtinOfAnIsbnAttribute(): void
+    {
+        $schema = $this->build(
+            BookBuilder::class,
+            ['isbn' => self::EAN],
+            [],
+            ['gtin14' => self::GTIN14],
+            ['isbn']
+        );
+
+        $this->assertSame(self::EAN, $schema['isbn'] ?? null);
+        $this->assertSame(['gtin14' => self::GTIN14], $this->gtins($schema));
+    }
+
+    public function testTwoGtinOverridesAreBothOutput(): void
+    {
+        $schema = $this->build(
+            GenericProductBuilder::class,
+            ['upc' => self::UPC],
+            [],
+            ['gtin13' => self::EAN, 'gtin14' => self::GTIN14]
+        );
+
+        $this->assertSame(['gtin13' => self::EAN, 'gtin14' => self::GTIN14], $this->gtins($schema));
+    }
+
+    /**
+     * @param mixed[] $schema
      * @return mixed[]
      */
-    private function build(string $class, array $attributes, array $additional = [], array $overrides = []): array
+    private function gtins(array $schema): array
     {
+        return array_intersect_key($schema, array_flip(['gtin', 'gtin8', 'gtin12', 'gtin13', 'gtin14']));
+    }
+
+    /**
+     * @param class-string<AbstractBuilder> $class
+     * @param array<string, mixed> $attributes
+     * @param string[] $additional The codes under "Additional GTIN Attributes"
+     * @param array<string, string> $overrides
+     * @param string[] $fields
+     * @return mixed[]
+     */
+    private function build(
+        string $class,
+        array $attributes,
+        array $additional = [],
+        array $overrides = [],
+        array $fields = ['gtin13']
+    ): array {
         $storeManager = $this->createStub(StoreManagerInterface::class);
         $store        = $this->createStub(Store::class);
         $imageHelper  = $this->createStub(ImageHelper::class);
@@ -166,7 +251,7 @@ class GtinFromAttributesTest extends TestCase
         $product->method('getProductUrl')->willReturn('https://example.com/product');
         $product->method('getMediaGalleryImages')->willReturn(null);
         $product->method('getData')->willReturnCallback(
-            static fn (string $key): ?string => $attributes[$key] ?? null
+            static fn (string $key): mixed => $attributes[$key] ?? null
         );
 
         $builder = new $class(
@@ -178,6 +263,6 @@ class GtinFromAttributesTest extends TestCase
             new GtinValidator()
         );
 
-        return $builder->build($product, ['gtin13'], $overrides);
+        return $builder->build($product, $fields, $overrides);
     }
 }

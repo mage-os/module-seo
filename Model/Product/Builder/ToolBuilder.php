@@ -61,7 +61,7 @@ class ToolBuilder extends AbstractBuilder
         if (\in_array('gtin13', $enabledFields, true)) {
             $gtin = $overrides['gtin13'] ?? '';
             if ($gtin === '') {
-                $gtin = $this->gtinFromAttributes($product);
+                $gtin = $this->gtinFromAttributes($product, $overrides);
             }
             if ($gtin !== '') {
                 $schema = $this->applyGtin($schema, (string) $gtin);
