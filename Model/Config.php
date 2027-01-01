@@ -226,7 +226,10 @@ class Config implements StorefrontSettingsInterface
     }
 
     /**
-     * The product attribute codes a GTIN is read from before the standard ones.
+     * The product attribute codes a GTIN is read from before the standard ones, in alphabetical order.
+     *
+     * Sorted here because only the admin form saves them in order: bin/magento config:set and env.php
+     * keep the order they are given.
      *
      * @param int|string|null $storeId
      * @return string[]
@@ -239,7 +242,10 @@ class Config implements StorefrontSettingsInterface
             $storeId
         );
 
-        return $raw === '' ? [] : explode(',', $raw);
+        $codes = array_unique(array_filter(array_map('trim', explode(',', $raw))));
+        sort($codes, SORT_STRING);
+
+        return $codes;
     }
 
     /**

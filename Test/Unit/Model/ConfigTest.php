@@ -291,6 +291,17 @@ class ConfigTest extends TestCase
         $this->assertSame([], $this->config([])->getAdditionalGtinAttributes(self::STORE_ID));
     }
 
+    public function testTheAdditionalGtinAttributesAreReadInAlphabeticalOrder(): void
+    {
+        $path = Config::XML_SD_ADDITIONAL_GTIN_ATTRIBUTES;
+
+        $this->assertSame(
+            ['alpha_upc', 'alphabet_upc', 'zulu_upc'],
+            $this->config([$path => 'zulu_upc, alphabet_upc,alpha_upc,zulu_upc'])
+                ->getAdditionalGtinAttributes(self::STORE_ID)
+        );
+    }
+
     public function testTheReturnPolicyUrlIsReadOnlyWhileTheReturnPolicyIsOn(): void
     {
         $enabled = Config::XML_RETURN_POLICY_ENABLED;

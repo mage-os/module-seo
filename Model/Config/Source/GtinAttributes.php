@@ -35,17 +35,19 @@ class GtinAttributes implements OptionSourceInterface
         $collection->addFieldToFilter('is_user_defined', ['eq' => 1]);
         $collection->addFieldToFilter('frontend_input', ['in' => ['text', 'select']]);
         $collection->addFieldToFilter('attribute_code', ['nin' => GtinReader::ATTRIBUTE_CODES]);
-        $collection->setOrder('attribute_code', 'ASC');
 
         $options = [];
         foreach ($collection as $attribute) {
-            $code      = (string) $attribute->getAttributeCode();
-            $options[] = [
+            $code           = (string) $attribute->getAttributeCode();
+            $options[$code] = [
                 'value' => $code,
                 'label' => \sprintf('%s (%s)', $attribute->getDefaultFrontendLabel() ?: $code, $code),
             ];
         }
 
-        return $options;
+        // In the order Config::getAdditionalGtinAttributes() reads them; the database sorts "_" differently.
+        ksort($options, SORT_STRING);
+
+        return array_values($options);
     }
 }

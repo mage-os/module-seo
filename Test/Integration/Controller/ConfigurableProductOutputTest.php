@@ -17,6 +17,7 @@ use Magento\TestFramework\TestCase\AbstractController;
 use MageOS\Seo\Model\Category\ConfigRepository;
 use MageOS\Seo\Model\Config;
 use MageOS\Seo\Test\Integration\Fixture\ProductAttribute as AttributeFixture;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * A configurable product page's product JSON-LD.
@@ -353,6 +354,63 @@ class ConfigurableProductOutputTest extends AbstractController
         $this->assertSame('036000291452', $bySku[self::SKU . '-s']['gtin12'] ?? null);
         $this->assertArrayNotHasKey('gtin13', $bySku[self::SKU . '-s']);
         $this->assertSame('5901234123457', $bySku[self::SKU . '-m']['gtin13'] ?? null);
+    }
+
+    /**
+     * As bin/magento config:set or env.php can hold them: the product's own page and its entry in
+     * hasVariant still agree.
+     *
+     * @dataProvider pagesWithTheVariant
+     * @param string $fixture
+     * @return void
+     */
+    #[
+        DataProvider('pagesWithTheVariant'),
+        DataFixture(AttributeFixture::class, ['attribute_code' => 'zulu_upc', 'frontend_input' => 'text']),
+        DataFixture(AttributeFixture::class, ['attribute_code' => 'alpha_upc', 'frontend_input' => 'text']),
+        DataFixture(AttributeFixture::class, ['options' => ['S']], 'size'),
+        DataFixture(CategoryFixture::class, as: 'category'),
+        DataFixture(
+            ProductFixture::class,
+            [
+                'sku'          => self::SKU . '-s',
+                'category_ids' => ['$category.id$'],
+                'zulu_upc'     => '036000291452',
+                'alpha_upc'    => '012345678905',
+            ],
+            's'
+        ),
+        DataFixture(
+            ConfigurableProductFixture::class,
+            [
+                'sku'          => self::SKU,
+                'url_key'      => self::SKU,
+                'category_ids' => ['$category.id$'],
+                '_options'     => ['$size$'],
+                '_links'       => ['$s$'],
+            ],
+            'configurable'
+        ),
+        ConfigFixture(Config::XML_SD_ADDITIONAL_GTIN_ATTRIBUTES, 'zulu_upc,alpha_upc', 'store', 'default'),
+    ]
+    public function testAdditionalGtinAttributesInReverseOrderAreReadAlphabetically(string $fixture): void
+    {
+        $categoryId = (int) DataFixtureStorageManager::getStorage()->get('category')->getId();
+        Bootstrap::getObjectManager()->get(ConfigRepository::class)
+            ->save($categoryId, ['enabled_fields' => ['gtin13']]);
+
+        $node     = $this->productNode($this->productPage($fixture));
+        $variants = $this->bySku($node['hasVariant'] ?? [$node]);
+
+        $this->assertSame('012345678905', $variants[self::SKU . '-s']['gtin12'] ?? null);
+    }
+
+    /**
+     * @return array<string,array{string}>
+     */
+    public static function pagesWithTheVariant(): array
+    {
+        return ['in hasVariant' => ['configurable'], 'on its own page' => ['s']];
     }
 
     /**

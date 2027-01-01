@@ -24,6 +24,7 @@ class GtinAttributesTest extends TestCase
             ['attribute_code' => 'erp_upc', 'frontend_label' => 'ERP UPC', 'frontend_input' => 'text']
         ),
         DataFixture(AttributeFixture::class, ['attribute_code' => 'erp_select', 'frontend_label' => 'ERP Select']),
+        DataFixture(AttributeFixture::class, ['attribute_code' => 'erpa_upc', 'frontend_input' => 'text']),
         DataFixture(AttributeFixture::class, ['attribute_code' => 'barcode', 'frontend_input' => 'text'])
     ]
     public function testListsTheStoresOwnTextAndDropdownAttributes(): void
@@ -36,6 +37,9 @@ class GtinAttributesTest extends TestCase
 
         $this->assertSame('ERP UPC (erp_upc)', $options['erp_upc'] ?? null);
         $this->assertSame('ERP Select (erp_select)', $options['erp_select'] ?? null);
+        $sorted = array_keys($options);
+        sort($sorted, SORT_STRING);
+        $this->assertSame($sorted, array_keys($options), 'The list has the order the codes are read in.');
         foreach (['barcode', 'sku', 'name', 'media_gallery', 'description', 'status'] as $code) {
             $this->assertArrayNotHasKey($code, $options);
         }
