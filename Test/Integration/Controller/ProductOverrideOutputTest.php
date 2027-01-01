@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace MageOS\Seo\Test\Integration\Controller;
 
+use Magento\Catalog\Model\Product\Action as ProductAction;
 use Magento\Catalog\Test\Fixture\Category as CategoryFixture;
 use Magento\Catalog\Test\Fixture\Product as ProductFixture;
+use Magento\Framework\App\ResourceConnection;
 use Magento\Store\Model\StoreManagerInterface;
+use Magento\TestFramework\Fixture\Config as ConfigFixture;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
 use Magento\TestFramework\Helper\Bootstrap;
 use Magento\TestFramework\TestCase\AbstractController;
 use MageOS\Seo\Model\Category\ConfigRepository;
+use MageOS\Seo\Model\Config;
 use MageOS\Seo\Model\Product\OverrideRepository;
 use MageOS\Seo\Test\Integration\Fixture\ProductAttribute as AttributeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -56,6 +60,56 @@ class ProductOverrideOutputTest extends AbstractController
         $node = $this->productNode($this->productPage('product'));
 
         $this->assertSame(['@type' => 'Brand', 'name' => 'Makers Workshop'], $node['brand'] ?? null);
+    }
+
+    /**
+     * A dropdown is read by its option's label; a number in a text attribute is not looked up as an option.
+     *
+     * @return void
+     */
+    #[DataFixture(AttributeFixture::class, ['attribute_code' => 'pim_upc', 'frontend_input' => 'text'])]
+    #[DataFixture(AttributeFixture::class, ['attribute_code' => 'zulu_select', 'options' => ['036000291452']], 'zulu')]
+    #[DataFixture(CategoryFixture::class, as: 'category')]
+    #[DataFixture(
+        ProductFixture::class,
+        ['price' => 12.5, 'pim_upc' => '987654321', 'category_ids' => ['$category.id$']],
+        'product'
+    )]
+    #[ConfigFixture(Config::XML_SD_ADDITIONAL_GTIN_ATTRIBUTES, 'pim_upc,zulu_select', 'store', 'default')]
+    public function testOnlyADropdownIsReadByItsLabel(): void
+    {
+        $storage = DataFixtureStorageManager::getStorage();
+        $objectManager = Bootstrap::getObjectManager();
+        $objectManager->get(ConfigRepository::class)
+            ->save((int) $storage->get('category')->getId(), ['enabled_fields' => ['gtin13']]);
+        $options = $storage->get('zulu')->getSource()->getAllOptions(false);
+        $objectManager->get(ProductAction::class)->updateAttributes(
+            [(int) $storage->get('product')->getId()],
+            ['zulu_select' => array_column($options, 'value', 'label')['036000291452']],
+            0
+        );
+        $profiler = $objectManager->get(ResourceConnection::class)->getConnection()->getProfiler();
+        $wasEnabled = $profiler->getEnabled();
+        $profiler->clear();
+        $profiler->setEnabled(true);
+
+        try {
+            $node = $this->productNode($this->productPage('product'));
+            $lookups = array_filter(
+                array_map(static fn ($query): string => $query->getQuery(), $profiler->getQueryProfiles() ?: []),
+                static fn (string $sql): bool => str_contains($sql, 'eav_attribute_option_value')
+            );
+        } finally {
+            $profiler->setEnabled($wasEnabled);
+            $profiler->clear();
+        }
+
+        $this->assertSame('036000291452', $node['gtin12'] ?? null);
+        $this->assertNotSame([], $lookups, 'The dropdown is looked up.');
+        $this->assertSame([], array_values(array_filter(
+            $lookups,
+            static fn (string $sql): bool => str_contains($sql, '987654321')
+        )));
     }
 
     /**

@@ -26,6 +26,7 @@ class ApparelBuilderTest extends TestCase
 {
     use SchemaPrices;
     use OfferBuilders;
+    use ProductAttributes;
 
     /**
      * @var StoreManagerInterface&Stub
@@ -89,6 +90,7 @@ class ApparelBuilderTest extends TestCase
         $this->priceInfo       = $this->createMock(PriceInfoInterface::class);
         $this->finalPrice      = $this->createStub(PriceInterface::class);
 
+        $this->product->method('getResource')->willReturn($this->productAttributes());
         $this->storeManager->method('getStore')->willReturn($this->store);
         $this->store->method('getBaseUrl')->willReturn('https://example.com/');
         $this->finalPrice->method('getValue')->willReturn(59.99);

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace MageOS\Seo\Test\Integration\Model\Config\Source;
 
 use Magento\Catalog\Model\Product;
-use Magento\Catalog\Model\ResourceModel\Product\Attribute\CollectionFactory;
 use Magento\Eav\Setup\EavSetup;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Helper\Bootstrap;
@@ -68,17 +67,31 @@ class GtinAttributesTest extends TestCase
     }
 
     /**
+     * By name: `is_user_defined` is 0 for attributes of other modules too, and those are listed.
+     *
      * @return void
      */
     public function testListsNoneOfMagentosOwnAttributes(): void
     {
-        $objectManager = Bootstrap::getObjectManager();
-        $collection = $objectManager->create(CollectionFactory::class)->create();
-        $collection->addFieldToFilter('is_user_defined', ['eq' => 0]);
+        $codes = array_column(
+            Bootstrap::getObjectManager()->create(GtinAttributes::class)->toOptionArray(),
+            'value'
+        );
 
-        $this->assertSame([], array_values(array_intersect(
-            array_column($objectManager->create(GtinAttributes::class)->toOptionArray(), 'value'),
-            $collection->getColumnValues('attribute_code')
-        )));
+        $this->assertSame([], array_values(array_intersect($codes, [
+            'country_of_manufacture',
+            'gift_message_available',
+            'meta_title',
+            'name',
+            'page_layout',
+            'price_view',
+            'shipment_type',
+            'sku',
+            'status',
+            'tax_class_id',
+            'tier_price',
+            'url_key',
+            'visibility',
+        ])));
     }
 }

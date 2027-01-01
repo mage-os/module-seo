@@ -43,10 +43,14 @@ class GtinFromAttributesTest extends TestCase
 {
     use SchemaPrices;
     use OfferBuilders;
+    use ProductAttributes;
 
     private const UPC = '036000291452';
     private const EAN = '4006381333931';
     private const GTIN14 = '10012345000017';
+
+    /** @var string[] The attributes whose option label was looked up */
+    private array $labelLookups = [];
 
     /**
      * @return array<string, array{class-string<AbstractBuilder>}>
@@ -195,6 +199,68 @@ class GtinFromAttributesTest extends TestCase
         $this->assertSame(['gtin12' => self::UPC], $this->gtins($schema));
     }
 
+    /**
+     * Core would look a number in a text attribute up as an option ID, in the database.
+     *
+     * @return void
+     */
+    public function testLooksUpNoLabelForATextAttribute(): void
+    {
+        $schema = $this->build(
+            GenericProductBuilder::class,
+            ['pim_upc' => '123456', 'barcode' => '345678', 'upc' => self::UPC],
+            ['pim_upc']
+        );
+
+        $this->assertSame(['gtin12' => self::UPC], $this->gtins($schema));
+        $this->assertSame([], $this->labelLookups);
+    }
+
+    public function testReadsTheLabelOfADropdown(): void
+    {
+        $schema = $this->build(
+            GenericProductBuilder::class,
+            ['erp_select' => '41', 'upc' => self::UPC],
+            ['erp_select'],
+            [],
+            ['gtin13'],
+            ['erp_select' => [41 => self::EAN]]
+        );
+
+        $this->assertSame(['gtin13' => self::EAN], $this->gtins($schema));
+        $this->assertSame(['erp_select'], $this->labelLookups);
+    }
+
+    public function testReadsTheValueOfADropdownWhoseOptionIsGone(): void
+    {
+        $schema = $this->build(
+            GenericProductBuilder::class,
+            ['erp_select' => '42', 'upc' => self::UPC],
+            ['erp_select'],
+            [],
+            ['gtin13'],
+            ['erp_select' => [41 => self::EAN]]
+        );
+
+        $this->assertSame(['gtin12' => self::UPC], $this->gtins($schema));
+    }
+
+    public function testReadsProductDataThatIsNotAnAttribute(): void
+    {
+        $schema = $this->build(
+            GenericProductBuilder::class,
+            ['upc' => self::UPC],
+            [],
+            [],
+            ['gtin13'],
+            [],
+            ['upc']
+        );
+
+        $this->assertSame(['gtin12' => self::UPC], $this->gtins($schema));
+        $this->assertSame([], $this->labelLookups);
+    }
+
     public function testAnOverrideWinsOverTheGtinOfAnIsbnAttribute(): void
     {
         $schema = $this->build(
@@ -281,6 +347,8 @@ class GtinFromAttributesTest extends TestCase
      * @param string[] $additional The codes under "Additional GTIN Attributes"
      * @param array<string, mixed> $overrides
      * @param string[] $fields
+     * @param array<string, array<int, string>> $options Dropdown code => option ID => label
+     * @param string[] $missing The codes the install has no attribute for
      * @return mixed[]
      */
     private function build(
@@ -288,7 +356,9 @@ class GtinFromAttributesTest extends TestCase
         array $attributes,
         array $additional = [],
         array $overrides = [],
-        array $fields = ['gtin13']
+        array $fields = ['gtin13'],
+        array $options = [],
+        array $missing = []
     ): array {
         $storeManager = $this->createStub(StoreManagerInterface::class);
         $store        = $this->createStub(Store::class);
@@ -314,6 +384,14 @@ class GtinFromAttributesTest extends TestCase
         $product->method('getId')->willReturn(1);
         $product->method('getProductUrl')->willReturn('https://example.com/product');
         $product->method('getMediaGalleryImages')->willReturn(null);
+        $product->method('getResource')->willReturn($this->productAttributes(array_keys($options), $missing));
+        $product->method('getAttributeText')->willReturnCallback(
+            function (string $key) use ($attributes, $options): string|false {
+                $this->labelLookups[] = $key;
+
+                return $options[$key][(int) $attributes[$key]] ?? false;
+            }
+        );
         $product->method('getData')->willReturnCallback(
             static fn (string $key): mixed => $attributes[$key] ?? null
         );

@@ -24,6 +24,7 @@ class JewelryBuilderTest extends TestCase
 {
     use SchemaPrices;
     use OfferBuilders;
+    use ProductAttributes;
 
     /**
      * @var Product&Stub
@@ -48,6 +49,7 @@ class JewelryBuilderTest extends TestCase
 
         $this->product = $this->createStub(Product::class);
 
+        $this->product->method('getResource')->willReturn($this->productAttributes());
         $storeManager->method('getStore')->willReturn($store);
         $store->method('getBaseUrl')->willReturn('https://example.com/');
         $finalPrice->method('getValue')->willReturn(120.00);

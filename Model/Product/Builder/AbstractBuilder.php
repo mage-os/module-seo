@@ -6,6 +6,7 @@ namespace MageOS\Seo\Model\Product\Builder;
 
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Helper\Image as ImageHelper;
+use Magento\Catalog\Model\ResourceModel\Product as ProductResource;
 use Magento\Store\Model\StoreManagerInterface;
 use MageOS\Seo\Api\ProductSchemaBuilderInterface;
 use MageOS\Seo\Model\Config;
@@ -163,10 +164,16 @@ abstract class AbstractBuilder implements ProductSchemaBuilderInterface
         if (!\is_scalar($value) || $value === false || $value === '') {
             return '';
         }
-        // For select attributes, resolve label
+        // For select attributes, resolve label. Not for a number in a text attribute, such as a barcode:
+        // core would look it up as an option ID.
         if (is_numeric($value)) {
             try {
-                $label = $product->getAttributeText($code);
+                // The way getAttributeText() reads it, so that builders with their own constructor keep working.
+                /** @var ProductResource $resource */
+                // @phpstan-ignore bitExpertMagento.resourceModelsShouldBeUsedDirectly
+                $resource = $product->getResource();
+                $attribute = $resource->getAttribute($code);
+                $label = $attribute && $attribute->usesSource() ? $product->getAttributeText($code) : '';
                 if (\is_string($label) && $label !== '') {
                     return $label;
                 }
