@@ -175,6 +175,7 @@ Home,Home
 "Advanced SEO","Geavanceerde SEO"
 "Per-product overrides take precedence over category and attribute values. Leave empty to use the category or global setting.","Overschrijvingen per product gaan voor op categorie- en attribuutwaarden. Laat leeg om de categorie- of globale instelling te gebruiken."
 "JSON key/value pairs overriding schema fields for this product. Example: {""gtin13"":""0123456789012"",""color"":""Midnight Blue""}","JSON-sleutel/waardeparen die schemavelden voor dit product overschrijven. Voorbeeld: {""gtin13"":""0123456789012"",""color"":""Midnight Blue""}"
+"Keys you leave out keep their value from All Store Views.","Sleutels die u weglaat, houden hun waarde van Alle winkelweergaven."
 "Robots Meta Override","Robots-meta overschrijven"
 "Override robots meta for this specific product page.","Overschrijf de robots-meta voor deze productpagina."
 SEO,SEO

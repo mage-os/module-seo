@@ -152,7 +152,7 @@ crawlers never read this tag: choose one or the other, as for
 
 In the product edit form, the **Advanced SEO** tab includes a **Robots Meta** dropdown. This overrides the store's **Product Pages** default for that specific product and store view. Category overrides play no part in a product page's directive.
 
-The product override is stored per store view (store_id), with `store_id = 0` acting as an all-stores default. A store-specific row takes precedence over the all-stores row.
+The product override is stored per store view (store_id), with `store_id = 0` acting as an all-stores default. A store-specific row takes precedence over the all-stores row. In a store view, **Use Default Value** ticked means the all-stores value applies.
 
 Common use cases:
 - `NOINDEX,FOLLOW` on discontinued products you keep live for existing links.

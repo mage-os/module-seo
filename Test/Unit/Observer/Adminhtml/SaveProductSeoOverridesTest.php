@@ -13,6 +13,7 @@ use MageOS\Seo\Model\Product\GtinValidator;
 use MageOS\Seo\Model\Product\OverrideRepository;
 use MageOS\Seo\Observer\Adminhtml\GtinOverrideWarning;
 use MageOS\Seo\Observer\Adminhtml\SaveProductSeoOverrides;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -63,6 +64,71 @@ class SaveProductSeoOverridesTest extends TestCase
             ],
             '3',
             $repository,
+            $messages
+        )->execute($this->eventFor($this->product(42)));
+    }
+
+    /**
+     * The form posts the inherited values along with the ticks.
+     *
+     * @dataProvider useDefaultTicks
+     * @param string $store
+     * @param mixed $ticks
+     * @param mixed[] $saved
+     * @return void
+     */
+    #[DataProvider('useDefaultTicks')]
+    public function testATickedUseDefaultValueStoresNothing(string $store, mixed $ticks, array $saved): void
+    {
+        $repository = $this->createMock(OverrideRepository::class);
+        $repository->expects($this->once())->method('save')->with(42, (int) $store, $saved);
+
+        $this->observer(
+            [
+                'mageos_seo_override_fields' => '{"color":"Red"}',
+                'mageos_seo_robots_meta'     => 'NOINDEX,FOLLOW',
+                'use_default'                => $ticks,
+            ],
+            $store,
+            $repository
+        )->execute($this->eventFor($this->product(42)));
+    }
+
+    /**
+     * @return array<string, array{string, mixed, mixed[]}>
+     */
+    public static function useDefaultTicks(): array
+    {
+        $fields = ['color' => 'Red'];
+        $robots = 'NOINDEX,FOLLOW';
+        $ticks  = static fn (string $fields, string $robots): array => [
+            'mageos_seo_override_fields' => $fields,
+            'mageos_seo_robots_meta'     => $robots,
+            'name'                       => '1',
+        ];
+
+        return [
+            'both'            => ['3', $ticks('1', '1'), ['override_fields' => null, 'robots_meta' => null]],
+            'the overrides'   => ['3', $ticks('1', '0'), ['override_fields' => null, 'robots_meta' => $robots]],
+            'robots'          => ['3', $ticks('0', '1'), ['override_fields' => $fields, 'robots_meta' => null]],
+            'neither'         => ['3', $ticks('0', '0'), ['override_fields' => $fields, 'robots_meta' => $robots]],
+            'not an array'    => ['3', '', ['override_fields' => $fields, 'robots_meta' => $robots]],
+            'All Store Views' => ['0', $ticks('1', '1'), ['override_fields' => $fields, 'robots_meta' => $robots]],
+        ];
+    }
+
+    public function testATickedInvalidGtinGivesNoWarning(): void
+    {
+        $messages = $this->createMock(ManagerInterface::class);
+        $messages->expects($this->never())->method('addWarningMessage');
+
+        $this->observer(
+            [
+                'mageos_seo_override_fields' => '{"gtin13":"bad"}',
+                'use_default'                => ['mageos_seo_override_fields' => '1'],
+            ],
+            '3',
+            null,
             $messages
         )->execute($this->eventFor($this->product(42)));
     }

@@ -27,6 +27,8 @@ use Magento\TestFramework\TestCase\AbstractBackendController;
 use MageOS\Seo\Model\Category\ConfigRepository;
 use MageOS\Seo\Model\Cms\ConfigRepository as CmsConfigRepository;
 use MageOS\Seo\Model\Product\OverrideRepository;
+use MageOS\Seo\Ui\DataProvider\Product\Form\Modifier\SeoModifier;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Round trip of the category "SEO (Structured Data)", product "Advanced SEO" and CMS page
@@ -190,6 +192,48 @@ class SeoFieldsetPersistenceTest extends AbstractBackendController
         $repository = $this->freshProductOverrides();
         $this->assertSame('NOINDEX,NOFOLLOW', $repository->getForProduct($productId, $storeId)['robots_meta']);
         $this->assertNull($repository->getForProduct($productId, 0)['robots_meta']);
+    }
+
+    /**
+     * Saving one SEO field in a store view leaves the other one following All Store Views.
+     *
+     * @dataProvider storeViewOverrides
+     * @param array<string, string> $storeView The store view's own overrides before the save
+     * @return void
+     */
+    #[DataProvider('storeViewOverrides')]
+    #[DataFixture(ProductFixture::class, as: 'product')]
+    public function testSavingRobotsInAStoreViewDoesNotCopyTheInheritedOverrides(array $storeView): void
+    {
+        $productId = $this->fixtureId('product');
+        $storeId   = $this->defaultStoreViewId();
+        $this->productIds[] = $productId;
+        $repository = $this->freshProductOverrides();
+        $repository->save($productId, 0, ['override_fields' => ['gtin13' => '4006381333931']]);
+        $repository->save($productId, $storeId, ['override_fields' => $storeView]);
+
+        $post = $this->submittedProductForm($productId, $storeId);
+        $post['mageos_seo_robots_meta'] = 'NOINDEX,FOLLOW';
+        unset($post['use_default']['mageos_seo_robots_meta']);
+        $this->dispatchProductSave($productId, $post, $storeId);
+
+        $repository = $this->freshProductOverrides();
+        $repository->save($productId, 0, ['override_fields' => ['gtin13' => '5901234123457']]);
+        $override = $repository->getForProduct($productId, $storeId);
+        $this->assertSame('NOINDEX,FOLLOW', $override['robots_meta']);
+        $this->assertSame('5901234123457', $override['override_fields']['gtin13'] ?? null);
+    }
+
+    /**
+     * @return array<string, array{array<string, string>}>
+     */
+    public static function storeViewOverrides(): array
+    {
+        return [
+            'none'            => [[]],
+            'an invalid GTIN' => [['gtin13' => 'bad']],
+            'another key'     => [['color' => 'Blue']],
+        ];
     }
 
     /**
@@ -811,6 +855,36 @@ class SeoFieldsetPersistenceTest extends AbstractBackendController
         $this->getRequest()->setMethod(HttpRequest::METHOD_POST);
         $this->getRequest()->setPostValue($seoFields);
         $this->dispatch(\sprintf('backend/catalog/product/save/id/%d/store/%d', $productId, $storeId));
+    }
+
+    /**
+     * What the browser posts when the product form is opened in a store view and saved untouched.
+     *
+     * The form posts every value it loaded, also of a field whose "Use Default Value" is ticked, and
+     * the state of each tick.
+     *
+     * @param int $productId
+     * @param int $storeId
+     * @return mixed[]
+     */
+    private function submittedProductForm(int $productId, int $storeId): array
+    {
+        $request = $this->_objectManager->create(HttpRequest::class);
+        $request->setParam('id', $productId)->setParam('store', $storeId);
+        $modifier = $this->_objectManager->create(
+            SeoModifier::class,
+            ['request' => $request, 'productOverrideRepository' => $this->freshProductOverrides()]
+        );
+
+        $post = $modifier->modifyData([])[$productId];
+        foreach ($modifier->modifyMeta([])['mageos_seo_advanced']['children'] as $name => $field) {
+            $config = $field['arguments']['data']['config'];
+            if (isset($config['service'])) {
+                $post['use_default'][$name] = ($config['disabled'] ?? false) ? '1' : '0';
+            }
+        }
+
+        return $post;
     }
 
     /**

@@ -68,6 +68,44 @@ class OverrideRepository implements ResetAfterRequestInterface
     }
 
     /**
+     * Load what is stored for a product at one scope, without what it inherits.
+     *
+     * For the product form: saving a merged value would copy the inherited part into the store view,
+     * which would stop following All Store Views.
+     *
+     * @param int $productId
+     * @param int $storeId
+     * @return array{override_fields: mixed[], robots_meta: string|null}
+     */
+    public function getForScope(int $productId, int $storeId): array
+    {
+        $collection = $this->collectionFactory->create();
+        $collection->addFieldToFilter('product_id', ['eq' => $productId]);
+        $collection->addFieldToFilter('store_id', ['eq' => $storeId]);
+
+        /** @var ProductOverride $override */
+        $override = $collection->getFirstItem();
+
+        return [
+            'override_fields' => $this->decode($override->getData('override_fields')),
+            'robots_meta'     => (string) $override->getData('robots_meta') ?: null,
+        ];
+    }
+
+    /**
+     * The stored JSON as an array.
+     *
+     * @param mixed $json
+     * @return mixed[]
+     */
+    private function decode(mixed $json): array
+    {
+        $decoded = empty($json) ? [] : json_decode((string) $json, true);
+
+        return \is_array($decoded) ? $decoded : [];
+    }
+
+    /**
      * Read and merge the rows of the given products for a store view.
      *
      * @param int[] $productIds
@@ -92,9 +130,8 @@ class OverrideRepository implements ResetAfterRequestInterface
         /** @var ProductOverride $override */
         foreach ($collection as $override) {
             $productId = (int) $override->getData('product_id');
-            $decoded   = $override->getData('override_fields');
             // Store-specific fields win over global (store_id=0)
-            $fields[$productId][] = !empty($decoded) ? (json_decode((string) $decoded, true) ?? []) : [];
+            $fields[$productId][] = $this->decode($override->getData('override_fields'));
             if (!empty($override->getData('robots_meta'))) {
                 $robotsMeta[$productId] = $override->getData('robots_meta');
             }

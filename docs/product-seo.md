@@ -56,6 +56,13 @@ Product overrides are stored per store view in `mageos_seo_product_override`. Th
 
 When the product is saved, the store-specific row is written for whichever store view the admin is currently editing. Save the product at global scope (`store_id = 0`) to set values that apply everywhere, then switch to a specific store view to add a store-specific override.
 
+In a store view, each field has Magento's **Use Default Value** checkbox:
+
+- **Ticked**: the field is read-only, shows the value of All Store Views and stores nothing, so the store view follows later changes there.
+- **Unticked**: the field holds this store view's own value. Saving it empty ticks the box again.
+
+The box covers the whole JSON of **Field Value Overrides**. Unticked, a key you leave out still comes from All Store Views; a key you keep is this store view's own from then on.
+
 ---
 
 ## How overrides are merged

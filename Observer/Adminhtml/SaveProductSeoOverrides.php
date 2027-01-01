@@ -75,10 +75,14 @@ class SaveProductSeoOverrides implements ObserverInterface
         // Core admin catalog passes the selected store view as the "store" request
         // parameter; the adminhtml current store is always store 0, so reading the
         // store manager here would silently pin every override to the default scope.
-        $storeId = max(0, (int) $this->request->getParam('store', 0));
-        $data    = [];
+        $storeId    = max(0, (int) $this->request->getParam('store', 0));
+        // The form posts the inherited value too, so a ticked "Use Default Value" has to win over it.
+        $useDefault = $storeId > 0 ? (array) ($postData['use_default'] ?? []) : [];
+        $data       = [];
 
-        if (isset($postData['mageos_seo_override_fields'])) {
+        if (!empty($useDefault['mageos_seo_override_fields'])) {
+            $data['override_fields'] = null;
+        } elseif (isset($postData['mageos_seo_override_fields'])) {
             $raw = (string) $postData['mageos_seo_override_fields'];
             if ($raw === '') {
                 $data['override_fields'] = [];
@@ -95,7 +99,9 @@ class SaveProductSeoOverrides implements ObserverInterface
             }
         }
 
-        if (isset($postData['mageos_seo_robots_meta'])) {
+        if (!empty($useDefault['mageos_seo_robots_meta'])) {
+            $data['robots_meta'] = null;
+        } elseif (isset($postData['mageos_seo_robots_meta'])) {
             $data['robots_meta'] = (string) $postData['mageos_seo_robots_meta'] ?: null;
         }
 

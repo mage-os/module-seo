@@ -38,6 +38,10 @@ hardcoded version field).
   latter. `Model\Product\OverrideRepository` and `Model\StructuredData\Provider\ProductSchemaProvider`
   take the new `Model\Product\OverrideMerger`, and the two `Observer\Adminhtml` classes that save the
   overrides the new `GtinOverrideWarning`.
+- **Saving a product in a store view copied its inherited SEO settings into it.** The form showed the
+  merged values and saved them as the store view's own, so it no longer followed later changes in All
+  Store Views. **Field Value Overrides** and **Robots Meta Override** now show the store view's own
+  value, or the inherited one with Magento's **Use Default Value** ticked.
 - **The built-in full-page cache served duplicate product markup**
   ([#70](https://github.com/mage-os/module-seo/issues/70)). The cache stored the page before SEO
   removed the theme's product microdata. SEO now filters the rendered HTML as Magento appends it

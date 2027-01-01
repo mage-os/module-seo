@@ -27,6 +27,9 @@ class SeoModifier implements ModifierInterface
      */
     public const DATA_SCOPE = 'data';
 
+    public const FIELD_OVERRIDE_FIELDS = 'mageos_seo_override_fields';
+    public const FIELD_ROBOTS_META     = 'mageos_seo_robots_meta';
+
     /**
      * @param RequestInterface $request
      * @param OverrideRepository $productOverrideRepository
@@ -47,6 +50,10 @@ class SeoModifier implements ModifierInterface
      */
     public function modifyMeta(array $meta): array
     {
+        $usesDefault = $this->hasDefault()
+            ? $this->usesDefault($this->productOverrideRepository->getForScope($this->productId(), $this->storeId()))
+            : [];
+
         $meta['mageos_seo_advanced'] = [
             'arguments' => [
                 'data' => [
@@ -80,24 +87,23 @@ class SeoModifier implements ModifierInterface
                         ],
                     ],
                 ],
-                'mageos_seo_override_fields' => [
+                self::FIELD_OVERRIDE_FIELDS => [
                     'arguments' => [
                         'data' => [
                             'config' => [
                                 'label'         => __('Field Value Overrides (JSON)'),
-                                'notice'        => __('JSON key/value pairs overriding schema fields for this product.'
-                                    . ' Example: {"gtin13":"0123456789012","color":"Midnight Blue"}'),
+                                'notice'        => $this->overrideFieldsNotice($usesDefault !== []),
                                 'componentType' => Field::NAME,
                                 'formElement'   => Textarea::NAME,
                                 'dataType'      => Text::NAME,
-                                'dataScope'     => 'mageos_seo_override_fields',
+                                'dataScope'     => self::FIELD_OVERRIDE_FIELDS,
                                 'sortOrder'     => 10,
                                 'rows'          => 6,
-                            ],
+                            ] + $this->useDefaultCheckbox($usesDefault[self::FIELD_OVERRIDE_FIELDS] ?? null),
                         ],
                     ],
                 ],
-                'mageos_seo_robots_meta' => [
+                self::FIELD_ROBOTS_META => [
                     'arguments' => [
                         'data' => [
                             'config' => [
@@ -106,9 +112,9 @@ class SeoModifier implements ModifierInterface
                                 'componentType' => Field::NAME,
                                 'formElement'   => Select::NAME,
                                 'dataType'      => Text::NAME,
-                                'dataScope'     => 'mageos_seo_robots_meta',
+                                'dataScope'     => self::FIELD_ROBOTS_META,
                                 'sortOrder'     => 20,
-                            ],
+                            ] + $this->useDefaultCheckbox($usesDefault[self::FIELD_ROBOTS_META] ?? null),
                             'options' => $this->robotsMetaSource->toOptionArray(),
                         ],
                     ],
@@ -122,29 +128,119 @@ class SeoModifier implements ModifierInterface
     /**
      * Inject saved product SEO overrides into form data.
      *
+     * In a store view each field shows that store view's own value or, with "Use Default Value"
+     * ticked, the one of All Store Views. Never the two merged: the form posts what it shows.
+     *
      * @param mixed[] $data
      * @return mixed[]
      */
     public function modifyData(array $data): array
     {
-        $productId = (int) $this->request->getParam('id');
+        $productId = $this->productId();
         if ($productId <= 0) {
             return $data;
         }
 
-        // Admin product pages pass the selected store view as the "store" request
-        // parameter; the adminhtml current store is always store 0, so reading the
-        // store manager here would always show the default-scope values.
-        $storeId = max(0, (int) $this->request->getParam('store', 0));
-        $overrideRow = $this->productOverrideRepository->getForProduct($productId, $storeId);
+        $row = $this->productOverrideRepository->getForScope($productId, $this->storeId());
+        if ($this->hasDefault()) {
+            $usesDefault   = $this->usesDefault($row);
+            $allStoreViews = $this->productOverrideRepository->getForScope($productId, 0);
+            $row           = [
+                'override_fields' => $usesDefault[self::FIELD_OVERRIDE_FIELDS]
+                    ? $allStoreViews['override_fields']
+                    : $row['override_fields'],
+                'robots_meta'     => $usesDefault[self::FIELD_ROBOTS_META]
+                    ? $allStoreViews['robots_meta']
+                    : $row['robots_meta'],
+            ];
+            // The ticks post their state only once the browser has drawn them.
+            foreach ($usesDefault as $field => $isDefault) {
+                $data[$productId]['use_default'][$field] = (int) $isDefault;
+            }
+        }
 
-        $overrideFields = $overrideRow['override_fields'] ?? [];
-        $data[$productId]['mageos_seo_override_fields'] = !empty($overrideFields)
-            ? json_encode($overrideFields, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
+        $data[$productId][self::FIELD_OVERRIDE_FIELDS] = $row['override_fields'] !== []
+            ? json_encode($row['override_fields'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
             : '';
-
-        $data[$productId]['mageos_seo_robots_meta'] = $overrideRow['robots_meta'] ?? '';
+        $data[$productId][self::FIELD_ROBOTS_META]     = $row['robots_meta'] ?? '';
 
         return $data;
+    }
+
+    /**
+     * Whether the fields can inherit: not for a new product, nor in All Store Views.
+     *
+     * @return bool
+     */
+    private function hasDefault(): bool
+    {
+        return $this->productId() > 0 && $this->storeId() > 0;
+    }
+
+    /**
+     * Which fields of the store view being edited have no value of their own.
+     *
+     * @param mixed[] $own The store view's row
+     * @return array<string, bool>
+     */
+    private function usesDefault(array $own): array
+    {
+        return [
+            self::FIELD_OVERRIDE_FIELDS => $own['override_fields'] === [],
+            self::FIELD_ROBOTS_META     => $own['robots_meta'] === null,
+        ];
+    }
+
+    /**
+     * Core's "Use Default Value" tick, as the product's attributes have it.
+     *
+     * @param bool|null $isDefault Null for a field without one
+     * @return mixed[]
+     */
+    private function useDefaultCheckbox(?bool $isDefault): array
+    {
+        return $isDefault === null ? [] : [
+            'service'  => ['template' => 'ui/form/element/helper/service'],
+            'disabled' => $isDefault,
+        ];
+    }
+
+    /**
+     * The help text under the overrides field.
+     *
+     * @param bool $isStoreView
+     * @return string
+     */
+    private function overrideFieldsNotice(bool $isStoreView): string
+    {
+        $notice = (string) __('JSON key/value pairs overriding schema fields for this product.'
+            . ' Example: {"gtin13":"0123456789012","color":"Midnight Blue"}');
+
+        return $isStoreView
+            ? $notice . ' ' . __('Keys you leave out keep their value from All Store Views.')
+            : $notice;
+    }
+
+    /**
+     * The product being edited.
+     *
+     * @return int 0 for a new product
+     */
+    private function productId(): int
+    {
+        return max(0, (int) $this->request->getParam('id'));
+    }
+
+    /**
+     * The store view being edited, 0 for All Store Views.
+     *
+     * Admin product pages pass it as the "store" request parameter; the adminhtml current store is
+     * always store 0, so the store manager would always give the default scope.
+     *
+     * @return int
+     */
+    private function storeId(): int
+    {
+        return max(0, (int) $this->request->getParam('store', 0));
     }
 }

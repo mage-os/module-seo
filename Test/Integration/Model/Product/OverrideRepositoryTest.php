@@ -68,6 +68,31 @@ class OverrideRepositoryTest extends TestCase
      * @return void
      */
     #[DataFixture(ProductFixture::class, as: 'product')]
+    #[DataFixture(StoreFixture::class, as: 'store')]
+    public function testAScopeIsReadWithoutWhatItInherits(): void
+    {
+        $productId  = $this->productId('product');
+        $storeId    = (int) DataFixtureStorageManager::getStorage()->get('store')->getId();
+        $repository = $this->repository();
+        $nothing    = ['override_fields' => [], 'robots_meta' => null];
+
+        $repository->save($productId, 0, ['override_fields' => ['brand' => 'Acme'], 'robots_meta' => 'NOINDEX,FOLLOW']);
+        $this->assertSame($nothing, $repository->getForScope($productId, $storeId), 'No row.');
+
+        $repository->save($productId, $storeId, ['override_fields' => ['color' => 'Red']]);
+        $own = ['override_fields' => ['color' => 'Red'], 'robots_meta' => null];
+        $this->assertSame($own, $repository->getForScope($productId, $storeId));
+        $this->assertSame('NOINDEX,FOLLOW', $repository->getForScope($productId, 0)['robots_meta']);
+
+        $repository->save($productId, $storeId, ['override_fields' => null, 'robots_meta' => null]);
+        $this->assertSame($nothing, $repository->getForScope($productId, $storeId), 'Back to the default.');
+        $this->assertSame(['brand' => 'Acme'], $repository->getForProduct($productId, $storeId)['override_fields']);
+    }
+
+    /**
+     * @return void
+     */
+    #[DataFixture(ProductFixture::class, as: 'product')]
     public function testASecondSaveUpdatesTheSameRowAndLeavesUnlistedFieldsAlone(): void
     {
         $productId  = $this->productId('product');
