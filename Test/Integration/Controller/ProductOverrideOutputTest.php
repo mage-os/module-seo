@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace MageOS\Seo\Test\Integration\Controller;
 
-use Magento\Catalog\Test\Fixture\Attribute as AttributeFixture;
 use Magento\Catalog\Test\Fixture\Category as CategoryFixture;
 use Magento\Catalog\Test\Fixture\Product as ProductFixture;
 use Magento\Store\Model\StoreManagerInterface;
@@ -14,6 +13,7 @@ use Magento\TestFramework\Helper\Bootstrap;
 use Magento\TestFramework\TestCase\AbstractController;
 use MageOS\Seo\Model\Category\ConfigRepository;
 use MageOS\Seo\Model\Product\OverrideRepository;
+use MageOS\Seo\Test\Integration\Fixture\ProductAttribute as AttributeFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**

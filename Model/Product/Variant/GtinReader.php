@@ -8,6 +8,7 @@ use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Model\Product;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
 use Magento\Eav\Model\Config as EavConfig;
+use Magento\Eav\Model\Entity\Attribute\Source\Table;
 use MageOS\Seo\Model\Config;
 use MageOS\Seo\Model\Product\GtinValidator;
 
@@ -68,11 +69,20 @@ class GtinReader
             ->addIdFilter($ids)
             ->setStoreId((int) $product->getStoreId());
 
-        $gtins = [];
-        /** @var Product $variant */
+        /** @var Product[] $children */
+        $children = [];
         foreach ($collection as $variant) {
+            $children[] = $variant;
+        }
+        $labels = [];
+        foreach ($codes as $code) {
+            $labels[$code] = $this->labels($children, $code);
+        }
+
+        $gtins = [];
+        foreach ($children as $variant) {
             foreach ($codes as $code) {
-                $value = $this->value($variant, $code);
+                $value = $this->value($variant, $code, $labels[$code]);
                 if ($this->gtinValidator->resolveProperty($value) !== null) {
                     $gtins[(int) $variant->getId()] = $value;
                     break;
@@ -90,17 +100,54 @@ class GtinReader
      *
      * @param Product $variant
      * @param string $code
+     * @param array<int|string,string> $labels Option ID => label
      * @return string '' when it has none, or not a single value
      */
-    private function value(Product $variant, string $code): string
+    private function value(Product $variant, string $code, array $labels): string
     {
         $value = $variant->getData($code);
-        if (is_numeric($value) && $this->eavConfig->getAttribute(Product::ENTITY, $code)->usesSource()) {
-            $label = $variant->getAttributeText($code);
-            $value = \is_string($label) && $label !== '' ? $label : $value;
+        if (is_numeric($value)) {
+            $value = $labels[(string) $value] ?? $value;
         }
 
         return \is_scalar($value) ? trim((string) $value) : '';
+    }
+
+    /**
+     * The labels of the options the variants have, loaded together.
+     *
+     * Core's getAttributeText() queries the database for each variant.
+     *
+     * @param Product[] $variants
+     * @param string $code
+     * @return array<int|string, string> Option ID => label; empty when the attribute is not a dropdown
+     */
+    private function labels(array $variants, string $code): array
+    {
+        $ids = [];
+        foreach ($variants as $variant) {
+            $value = $variant->getData($code);
+            if (is_numeric($value)) {
+                $ids[(string) $value] = $value;
+            }
+        }
+        $attribute = $this->eavConfig->getAttribute(Product::ENTITY, $code);
+        if ($ids === [] || !$attribute->usesSource()) {
+            return [];
+        }
+
+        $source  = $attribute->getSource();
+        $options = [];
+        if ($source instanceof Table) {
+            $options = array_column($source->getSpecificOptions(array_values($ids), false), 'label', 'value');
+        } else {
+            // A source of its own, which has its options in code.
+            foreach (array_keys($ids) as $id) {
+                $options[$id] = $source->getOptionText($id);
+            }
+        }
+
+        return array_filter($options, static fn (mixed $label): bool => \is_string($label) && $label !== '');
     }
 
     /**

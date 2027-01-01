@@ -32,7 +32,8 @@ hardcoded version field).
   label, on the product's page and in `hasVariant` alike, and a GTIN override of any length replaces
   the attributes' GTIN instead of being output next to it. An override that isn't a valid GTIN is
   ignored and no longer hides a valid one, and a product's or store view's GTIN override replaces a
-  less specific one under another key. Saving a product or category with an invalid one shows a
+  less specific one under another key. An empty override counts as not set as well, in every template:
+  it no longer hides a barcode in an attribute. Saving a product or category with an invalid one shows a
   warning. `Model\Product\Variant\GtinReader` takes the
   module's `Model\Config` and `Model\Product\GtinValidator`, and `Model\Product\SchemaBuilderPool` the
   latter. `Model\Product\OverrideRepository` and `Model\StructuredData\Provider\ProductSchemaProvider`

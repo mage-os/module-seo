@@ -57,8 +57,8 @@ class GtinAttributes extends Value
         $unknown = $codes === [] ? [] : array_diff($codes, array_column($this->source->toOptionArray(), 'value'));
         if ($unknown !== []) {
             throw new LocalizedException(__(
-                'These attributes can\'t be used for a GTIN: %1. Choose text or dropdown attributes created in this'
-                . ' store.',
+                'These attributes can\'t be used for a GTIN: %1. Choose text or dropdown attributes that'
+                . ' are not Magento\'s own.',
                 implode(', ', $unknown)
             ));
         }
