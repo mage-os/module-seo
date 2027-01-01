@@ -19,6 +19,7 @@ class Config implements StorefrontSettingsInterface
     public const XML_SD_CATEGORY_ITEM_LIST_ENABLED = 'mageos_seo_general/structured_data/category_item_list_enabled';
     public const XML_SD_CATEGORY_ITEM_LIST_MAX     = 'mageos_seo_general/structured_data/category_item_list_max';
     public const XML_SD_HAS_VARIANT_MAX            = 'mageos_seo_general/structured_data/has_variant_max';
+    public const XML_SD_ADDITIONAL_GTIN_ATTRIBUTES = 'mageos_seo_general/structured_data/additional_gtin_attributes';
     public const XML_SD_AGGREGATE_RATING_ENABLED   = 'mageos_seo_general/structured_data/aggregate_rating_enabled';
     public const XML_SD_PUBLISH_ZERO_PRICE         = 'mageos_seo_general/structured_data/publish_zero_price';
     public const XML_SD_REMOVE_THEME_MICRODATA     = 'mageos_seo_general/structured_data/remove_theme_microdata';
@@ -222,6 +223,29 @@ class Config implements StorefrontSettingsInterface
         }
 
         return max(0, (int) $value);
+    }
+
+    /**
+     * The product attribute codes a GTIN is read from before the standard ones, in alphabetical order.
+     *
+     * Sorted here because only the admin form saves them in order: bin/magento config:set and env.php
+     * keep the order they are given.
+     *
+     * @param int|string|null $storeId
+     * @return string[]
+     */
+    public function getAdditionalGtinAttributes(int|string|null $storeId = null): array
+    {
+        $raw = (string) $this->scopeConfig->getValue(
+            self::XML_SD_ADDITIONAL_GTIN_ATTRIBUTES,
+            ScopeInterface::SCOPE_STORE,
+            $storeId
+        );
+
+        $codes = array_unique(array_filter(array_map('trim', explode(',', $raw))));
+        sort($codes, SORT_STRING);
+
+        return $codes;
     }
 
     /**

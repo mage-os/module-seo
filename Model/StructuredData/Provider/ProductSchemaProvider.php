@@ -9,6 +9,7 @@ use MageOS\Seo\Api\StructuredDataProviderInterface;
 use MageOS\Seo\Model\Catalog\CurrentEntity;
 use MageOS\Seo\Model\Category\ConfigRepository as CategoryConfigRepository;
 use MageOS\Seo\Model\Category\PathResolver as CategoryPathResolver;
+use MageOS\Seo\Model\Product\OverrideMerger;
 use MageOS\Seo\Model\Product\OverrideRepository;
 use MageOS\Seo\Model\Product\SchemaBuilderPool;
 use MageOS\Seo\Model\Product\SchemaCategory;
@@ -29,6 +30,7 @@ class ProductSchemaProvider implements StructuredDataProviderInterface
      * @param CategoryPathResolver $categoryPathResolver
      * @param ProductGroupBuilder $productGroupBuilder
      * @param SchemaCategory $schemaCategory
+     * @param OverrideMerger $overrideMerger
      */
     public function __construct(
         private readonly CurrentEntity             $currentEntity,
@@ -40,7 +42,8 @@ class ProductSchemaProvider implements StructuredDataProviderInterface
         private readonly SchemaTemplateResolver    $templateResolver,
         private readonly CategoryPathResolver      $categoryPathResolver,
         private readonly ProductGroupBuilder       $productGroupBuilder,
-        private readonly SchemaCategory            $schemaCategory
+        private readonly SchemaCategory            $schemaCategory,
+        private readonly OverrideMerger            $overrideMerger
     ) {
     }
 
@@ -82,7 +85,7 @@ class ProductSchemaProvider implements StructuredDataProviderInterface
 
         // Merge product-level overrides on top of category overrides
         $productOverrideRow = $this->productOverrideRepository->getForProduct($productId, $storeId);
-        $overrides = array_merge($categoryOverrides, $productOverrideRow['override_fields'] ?? []);
+        $overrides = $this->overrideMerger->merge($categoryOverrides, $productOverrideRow['override_fields'] ?? []);
 
         // Build schema using the appropriate builder
         $schema = $this->builderPool->build(

@@ -23,6 +23,26 @@ hardcoded version field).
 
 ### Fixed
 
+- **UPCs and barcodes in custom attributes were ignored**
+  ([#75](https://github.com/mage-os/module-seo/issues/75)). Each product template read its GTIN from
+  its own short list of attributes, most of them from `barcode` alone. Every template and every
+  variant now reads `gtin13`, `gtin12`, `gtin`, `barcode`, `ean` and `upc`, and outputs the first
+  value that is a valid GTIN. **Additional GTIN Attributes**, under Structured Data (JSON-LD), adds the
+  store's own text and dropdown attributes, which are read first. Dropdown attributes are read by their option's
+  label, on the product's page and in `hasVariant` alike, and a GTIN override of any length replaces
+  the attributes' GTIN instead of being output next to it. An override that isn't a valid GTIN is
+  ignored and no longer hides a valid one, and a product's or store view's GTIN override replaces a
+  less specific one under another key. An empty override counts as not set as well, in every template:
+  it no longer hides a barcode in an attribute. Saving a product or category with an invalid one shows a
+  warning. `Model\Product\Variant\GtinReader` takes the
+  module's `Model\Config` and `Model\Product\GtinValidator`, and `Model\Product\SchemaBuilderPool` the
+  latter. `Model\Product\OverrideRepository` and `Model\StructuredData\Provider\ProductSchemaProvider`
+  take the new `Model\Product\OverrideMerger`, and the two `Observer\Adminhtml` classes that save the
+  overrides the new `GtinOverrideWarning`.
+- **Saving a product in a store view copied its inherited SEO settings into it.** The form showed the
+  merged values and saved them as the store view's own, so it no longer followed later changes in All
+  Store Views. **Field Value Overrides** and **Robots Meta Override** now show the store view's own
+  value, or the inherited one with Magento's **Use Default Value** ticked.
 - **The built-in full-page cache served duplicate product markup**
   ([#70](https://github.com/mage-os/module-seo/issues/70)). The cache stored the page before SEO
   removed the theme's product microdata. SEO now filters the rendered HTML as Magento appends it

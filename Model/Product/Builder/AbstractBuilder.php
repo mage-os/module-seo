@@ -6,11 +6,13 @@ namespace MageOS\Seo\Model\Product\Builder;
 
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Helper\Image as ImageHelper;
+use Magento\Catalog\Model\ResourceModel\Product as ProductResource;
 use Magento\Store\Model\StoreManagerInterface;
 use MageOS\Seo\Api\ProductSchemaBuilderInterface;
 use MageOS\Seo\Model\Config;
 use MageOS\Seo\Model\Product\GtinValidator;
 use MageOS\Seo\Model\Product\OfferBuilder;
+use MageOS\Seo\Model\Product\Variant\GtinReader;
 use MageOS\Seo\Model\Review\AggregateRatingResolver;
 
 abstract class AbstractBuilder implements ProductSchemaBuilderInterface
@@ -52,6 +54,29 @@ abstract class AbstractBuilder implements ProductSchemaBuilderInterface
     protected function applyGtin(array $schema, string $value): array
     {
         return array_merge($schema, $this->gtinValidator->toProperties($value));
+    }
+
+    /**
+     * The product's first valid GTIN among its barcode attributes, or '' when none has one.
+     *
+     * Reads the attributes added under "Additional GTIN Attributes", then the standard ones. A value
+     * that fails validation is passed over, so an internal code in one attribute doesn't hide the
+     * GTIN in the next. A GTIN override replaces it in applyOverrides().
+     *
+     * @param ProductInterface $product
+     * @return string
+     */
+    protected function gtinFromAttributes(ProductInterface $product): string
+    {
+        $codes = array_unique([...$this->seoConfig->getAdditionalGtinAttributes(), ...GtinReader::ATTRIBUTE_CODES]);
+        foreach ($codes as $code) {
+            $value = $this->attr($product, $code);
+            if ($this->gtinValidator->resolveProperty($value) !== null) {
+                return $value;
+            }
+        }
+
+        return '';
     }
 
     /**
@@ -125,7 +150,7 @@ abstract class AbstractBuilder implements ProductSchemaBuilderInterface
     }
 
     /**
-     * Read a product attribute value safely, returning empty string if unset.
+     * Read a product attribute value safely, returning empty string if unset or not a single value.
      *
      * @param \Magento\Catalog\Api\Data\ProductInterface $product
      * @param string $code
@@ -135,13 +160,20 @@ abstract class AbstractBuilder implements ProductSchemaBuilderInterface
     {
         /** @var \Magento\Catalog\Model\Product $product */
         $value = $product->getData($code);
-        if ($value === null || $value === false || $value === '') {
+        // An attribute such as media_gallery holds an array.
+        if (!\is_scalar($value) || $value === false || $value === '') {
             return '';
         }
-        // For select attributes, resolve label
+        // For select attributes, resolve label. Not for a number in a text attribute, such as a barcode:
+        // core would look it up as an option ID.
         if (is_numeric($value)) {
             try {
-                $label = $product->getAttributeText($code);
+                // The way getAttributeText() reads it, so that builders with their own constructor keep working.
+                /** @var ProductResource $resource */
+                // @phpstan-ignore bitExpertMagento.resourceModelsShouldBeUsedDirectly
+                $resource = $product->getResource();
+                $attribute = $resource->getAttribute($code);
+                $label = $attribute && $attribute->usesSource() ? $product->getAttributeText($code) : '';
                 if (\is_string($label) && $label !== '') {
                     return $label;
                 }
@@ -161,7 +193,11 @@ abstract class AbstractBuilder implements ProductSchemaBuilderInterface
      *   or add a property Product does not have (SchemaBuilderPool turns an overridden field on, so
      *   the template does build it);
      * - any other key is set on the node as given: the way to set a schema.org property the
-     *   template does not know. GTIN keys are validated first, like attribute values.
+     *   template does not know.
+     *
+     * GTIN keys are neither: all of them are set here, also the template's own gtin13. Valid ones
+     * replace every GTIN the template set, whatever its length: the product would otherwise carry two
+     * that disagree. One that doesn't validate counts as not set.
      *
      * @param mixed[] $schema
      * @param mixed[] $overrides
@@ -171,18 +207,24 @@ abstract class AbstractBuilder implements ProductSchemaBuilderInterface
     {
         $templateFields = $this->getAvailableFields();
         foreach ($overrides as $key => $value) {
-            if ($value === null || $value === '' || \array_key_exists($key, $templateFields)) {
-                continue;
-            }
-            // GTIN overrides go through validation like attribute values, so a raw
-            // override can never emit an invalid gtin property.
-            if (\in_array($key, ['gtin', 'gtin8', 'gtin12', 'gtin13', 'gtin14'], true)) {
-                unset($schema[$key]);
-                $schema = $this->applyGtin($schema, (string) $value);
+            if ($value === null
+                || $value === ''
+                || \array_key_exists($key, $templateFields)
+                || \in_array($key, GtinValidator::PROPERTIES, true)
+            ) {
                 continue;
             }
             $schema[$key] = $value;
         }
+
+        $gtins = $this->gtinValidator->validOverrides($overrides);
+        if ($gtins !== []) {
+            $schema = array_diff_key($schema, array_flip(GtinValidator::PROPERTIES));
+        }
+        foreach ($gtins as $gtin) {
+            $schema = $this->applyGtin($schema, $gtin);
+        }
+
         return $schema;
     }
 

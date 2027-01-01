@@ -26,6 +26,7 @@ class GenericProductBuilderTest extends TestCase
 {
     use SchemaPrices;
     use OfferBuilders;
+    use ProductAttributes;
 
     /**
      * @var StoreManagerInterface&Stub
@@ -97,6 +98,7 @@ class GenericProductBuilderTest extends TestCase
         $this->priceInfo       = $this->createMock(PriceInfoInterface::class);
         $this->finalPrice      = $this->createStub(PriceInterface::class);
 
+        $this->product->method('getResource')->willReturn($this->productAttributes());
         $this->storeManager->method('getStore')->willReturn($this->store);
         $this->store->method('getBaseUrl')->willReturn('https://example.com/');
         // Note: availability and getData/getAttributeText are NOT stubbed here — per-test

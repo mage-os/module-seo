@@ -35,6 +35,8 @@ The available properties depend on the template assigned to the product's catego
 - **One of the template's own fields** (listed on the category's Enabled Fields) turns that field on, and the template builds it from your value in the field's proper shape — the example's `brand` becomes `{"@type": "Brand", "name": "Makers Workshop"}`, a Book's `author` a `Person`, `gender` or an age goes into `audience`, and a field with no `Product` property (a toy's `warning`, say) into `additionalProperty`.
 - **Any other key** is set on the node as given: the way to set a schema.org property the template doesn't know (`name`, `description`, …).
 
+A GTIN (`gtin`, `gtin8`, `gtin12`, `gtin13`, `gtin14`) is applied only when it is valid; saving an invalid one shows a warning. See [GTIN](structured-data.md#gtin).
+
 ### Robots Meta
 
 Override the robots meta directive for this specific product. Leave blank to inherit from the category override or global default.
@@ -53,6 +55,13 @@ Product overrides are stored per store view in `mageos_seo_product_override`. Th
 - `store_id = N` → applies to that specific store view only, overriding the all-stores value
 
 When the product is saved, the store-specific row is written for whichever store view the admin is currently editing. Save the product at global scope (`store_id = 0`) to set values that apply everywhere, then switch to a specific store view to add a store-specific override.
+
+In a store view, each field has Magento's **Use Default Value** checkbox:
+
+- **Ticked**: the field is read-only, shows the value of All Store Views and stores nothing, so the store view follows later changes there.
+- **Unticked**: the field holds this store view's own value. Saving it empty ticks the box again.
+
+The box covers the whole JSON of **Field Value Overrides**. Unticked, a key you leave out still comes from All Store Views; a key you keep is this store view's own from then on.
 
 ---
 

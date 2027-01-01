@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace MageOS\Seo\Test\Integration\Controller;
 
 use Magento\Catalog\Api\ProductRepositoryInterface;
+use Magento\Catalog\Model\Product\Action as ProductAction;
 use Magento\Catalog\Test\Fixture\Category as CategoryFixture;
 use Magento\Catalog\Test\Fixture\Product as ProductFixture;
 use Magento\ConfigurableProduct\Test\Fixture\Product as ConfigurableProductFixture;
+use Magento\TestFramework\Fixture\Config as ConfigFixture;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
 use Magento\TestFramework\Helper\Bootstrap;
 use Magento\TestFramework\TestCase\AbstractController;
 use MageOS\Seo\Model\Category\ConfigRepository;
+use MageOS\Seo\Model\Config;
 use MageOS\Seo\Test\Integration\Fixture\ProductAttribute as AttributeFixture;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * A configurable product page's product JSON-LD.
@@ -304,6 +308,109 @@ class ConfigurableProductOutputTest extends AbstractController
             $bySku[self::SKU . '-l'],
             'A barcode failing its check digit is left out.'
         );
+    }
+
+    /**
+     * A dropdown's stored value is its option's ID; the barcode is the label.
+     *
+     * @return void
+     */
+    #[
+        DataFixture(
+            AttributeFixture::class,
+            ['attribute_code' => 'erp_select', 'options' => ['036000291452', '4006381333931']],
+            'erp'
+        ),
+        DataFixture(AttributeFixture::class, ['attribute_code' => 'barcode', 'frontend_input' => 'text'], 'barcode'),
+        DataFixture(AttributeFixture::class, ['options' => ['S', 'M']], 'size'),
+        DataFixture(CategoryFixture::class, as: 'category'),
+        DataFixture(ProductFixture::class, ['sku' => self::SKU . '-s', 'barcode' => '5901234123457'], 's'),
+        DataFixture(ProductFixture::class, ['sku' => self::SKU . '-m', 'barcode' => '5901234123457'], 'm'),
+        DataFixture(
+            ConfigurableProductFixture::class,
+            [
+                'sku'          => self::SKU,
+                'url_key'      => self::SKU,
+                'category_ids' => ['$category.id$'],
+                '_options'     => ['$size$'],
+                '_links'       => ['$s$', '$m$'],
+            ],
+            'configurable'
+        ),
+        ConfigFixture(Config::XML_SD_ADDITIONAL_GTIN_ATTRIBUTES, 'erp_select', 'store', 'default'),
+    ]
+    public function testVariantsReadTheLabelOfADropdownBarcode(): void
+    {
+        $storage = DataFixtureStorageManager::getStorage();
+        Bootstrap::getObjectManager()->get(ConfigRepository::class)
+            ->save((int) $storage->get('category')->getId(), ['enabled_fields' => ['gtin13']]);
+        $options = $storage->get('erp')->getSource()->getAllOptions(false);
+        $optionId = array_column($options, 'value', 'label')['036000291452'];
+        Bootstrap::getObjectManager()->get(ProductAction::class)
+            ->updateAttributes([(int) $storage->get('s')->getId()], ['erp_select' => $optionId], 0);
+
+        $bySku = $this->bySku($this->productNode($this->productPage('configurable'))['hasVariant'] ?? []);
+
+        $this->assertSame('036000291452', $bySku[self::SKU . '-s']['gtin12'] ?? null);
+        $this->assertArrayNotHasKey('gtin13', $bySku[self::SKU . '-s']);
+        $this->assertSame('5901234123457', $bySku[self::SKU . '-m']['gtin13'] ?? null);
+    }
+
+    /**
+     * As bin/magento config:set or env.php can hold them: the product's own page and its entry in
+     * hasVariant still agree.
+     *
+     * @dataProvider pagesWithTheVariant
+     * @param string $fixture
+     * @return void
+     */
+    #[
+        DataProvider('pagesWithTheVariant'),
+        DataFixture(AttributeFixture::class, ['attribute_code' => 'zulu_upc', 'frontend_input' => 'text']),
+        DataFixture(AttributeFixture::class, ['attribute_code' => 'alpha_upc', 'frontend_input' => 'text']),
+        DataFixture(AttributeFixture::class, ['options' => ['S']], 'size'),
+        DataFixture(CategoryFixture::class, as: 'category'),
+        DataFixture(
+            ProductFixture::class,
+            [
+                'sku'          => self::SKU . '-s',
+                'category_ids' => ['$category.id$'],
+                'zulu_upc'     => '036000291452',
+                'alpha_upc'    => '012345678905',
+            ],
+            's'
+        ),
+        DataFixture(
+            ConfigurableProductFixture::class,
+            [
+                'sku'          => self::SKU,
+                'url_key'      => self::SKU,
+                'category_ids' => ['$category.id$'],
+                '_options'     => ['$size$'],
+                '_links'       => ['$s$'],
+            ],
+            'configurable'
+        ),
+        ConfigFixture(Config::XML_SD_ADDITIONAL_GTIN_ATTRIBUTES, 'zulu_upc,alpha_upc', 'store', 'default'),
+    ]
+    public function testAdditionalGtinAttributesInReverseOrderAreReadAlphabetically(string $fixture): void
+    {
+        $categoryId = (int) DataFixtureStorageManager::getStorage()->get('category')->getId();
+        Bootstrap::getObjectManager()->get(ConfigRepository::class)
+            ->save($categoryId, ['enabled_fields' => ['gtin13']]);
+
+        $node     = $this->productNode($this->productPage($fixture));
+        $variants = $this->bySku($node['hasVariant'] ?? [$node]);
+
+        $this->assertSame('012345678905', $variants[self::SKU . '-s']['gtin12'] ?? null);
+    }
+
+    /**
+     * @return array<string,array{string}>
+     */
+    public static function pagesWithTheVariant(): array
+    {
+        return ['in hasVariant' => ['configurable'], 'on its own page' => ['s']];
     }
 
     /**

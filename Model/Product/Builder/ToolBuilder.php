@@ -59,17 +59,9 @@ class ToolBuilder extends AbstractBuilder
         // not validate is omitted, so a free-form barcode attribute never produces
         // an invalid gtin13 property.
         if (\in_array('gtin13', $enabledFields, true)) {
-            $gtin = $overrides['gtin13'] ?? '';
-            if ($gtin === '') {
-                foreach (['barcode', 'ean'] as $code) {
-                    $gtin = $this->attr($product, $code);
-                    if ($gtin !== '') {
-                        break;
-                    }
-                }
-            }
+            $gtin = $this->gtinFromAttributes($product);
             if ($gtin !== '') {
-                $schema = $this->applyGtin($schema, (string) $gtin);
+                $schema = $this->applyGtin($schema, $gtin);
             }
         }
 

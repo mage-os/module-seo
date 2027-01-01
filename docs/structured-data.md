@@ -265,6 +265,21 @@ filling the log.
 
 ---
 
+## GTIN
+
+A product's GTIN is output when its category enables its template's GTIN field (`gtin13`). The value comes from a category or product override, else from the first of these attributes that holds a valid GTIN:
+
+1. The attributes chosen under Stores → Configuration → MageOS SEO → SEO → Structured Data (JSON-LD) → *Additional GTIN Attributes*, in alphabetical order of their codes. The list offers all text and dropdown attributes except Magento's own, also those another module created. Use it when an ERP or PIM import keeps the barcode in an attribute of its own, such as `erp_upc`.
+2. `gtin13`, `gtin12`, `gtin`, `barcode`, `ean`, `upc`.
+
+A valid GTIN has 8, 12, 13 or 14 digits (spaces and hyphens are allowed) and a correct check digit. It is written under the property for its length: a 12-digit UPC in `upc` or `barcode` becomes `gtin12`. A dropdown attribute is read by its option's label in the store. A value that isn't valid is passed over, and with no valid value the product has no GTIN.
+
+A valid GTIN override wins whatever its length: with a `gtin14` override, the attributes' GTIN is not output. The most specific level that sets one decides, whatever the keys: the product's over its category's, and a store view's over the one for all store views. An override that isn't a valid GTIN counts as not set: it doesn't turn the GTIN field on, and the attributes are read.
+
+The Book template's ISBN field, when enabled, is read from `isbn` or `barcode` and takes the GTIN field's place. A GTIN override still wins over the ISBN's GTIN.
+
+---
+
 ## Configurable products
 
 A configurable product is described the way Google's [product variant guidance](https://developers.google.com/search/docs/appearance/structured-data/product-variants) asks, from the children the storefront sells: core's `ConfigurableOptionsProviderInterface`, after its filters (enabled children, and in-stock ones unless out-of-stock products are displayed).
@@ -305,7 +320,7 @@ A configurable product is described the way Google's [product variant guidance](
 
 - **The group** keeps what the template built — name, description, images, brand, aggregate rating — with `ProductGroup` in `Product`'s place (beside a template's own type: `["ProductGroup", "Book"]`), `productGroupID` set to the SKU, and **no `offers`**: Google wants offers on the variants only. A property the variants differ by is taken off the group, where a template may have set it from the parent product.
 - **Each variant** is a `Product` with its name, SKU, the group's description (children rarely have their own, and it is the text the page shows), its first gallery image (else the group's), what it varies by, and its own offer. The offer comes from the same `Model\Product\OfferBuilder` as every other product's — price, availability, `priceValidUntil`, and every registered offer enricher.
-- **GTIN.** When the category enables its template's GTIN field (`gtin13`), each variant carries its own GTIN, read in one load from the first non-empty of the `gtin13`, `gtin`, `barcode` and `ean` attributes and validated like every GTIN the module writes — one that fails its check digit is left out.
+- **GTIN.** When the category enables its template's GTIN field (`gtin13`), each variant carries its own GTIN, read in one load from the same attributes as every other product's ([GTIN](#gtin)).
 
 **What a variant varies by** comes from the product's own configurable attributes; there is no attribute map to maintain. Google's `variesBy` accepts six properties only, so:
 
