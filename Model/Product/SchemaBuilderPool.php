@@ -11,9 +11,11 @@ use MageOS\Seo\Api\ProductSchemaBuilderInterface;
 class SchemaBuilderPool implements SchemaTemplatesInterface
 {
     /**
+     * @param GtinValidator $gtinValidator
      * @param array<mixed> $builders
      */
     public function __construct(
+        private readonly GtinValidator $gtinValidator,
         private readonly array $builders = []
     ) {
     }
@@ -28,7 +30,8 @@ class SchemaBuilderPool implements SchemaTemplatesInterface
      * field is listed in the category's enabled fields". The template then builds it in its own
      * shape — a Brand node, a PeopleAudience, an additionalProperty entry — rather than the raw
      * value being set on the node. Keys the template does not know are left to the builder's
-     * applyOverrides(), which sets them as given.
+     * applyOverrides(), which sets them as given. A GTIN that doesn't validate counts as not set and
+     * turns nothing on.
      *
      * @param string $templateCode
      * @param \Magento\Catalog\Api\Data\ProductInterface $product
@@ -48,8 +51,10 @@ class SchemaBuilderPool implements SchemaTemplatesInterface
             return [];
         }
 
+        $applied    = array_diff_key($overrides, array_flip(GtinValidator::PROPERTIES))
+            + $this->gtinValidator->validOverrides($overrides);
         $overridden = array_keys(array_filter(
-            array_intersect_key($overrides, $builder->getAvailableFields()),
+            array_intersect_key($applied, $builder->getAvailableFields()),
             static fn ($value): bool => $value !== null && $value !== ''
         ));
         $enabledFields = array_values(array_unique([...$enabledFields, ...$overridden]));

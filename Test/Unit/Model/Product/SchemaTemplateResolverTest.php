@@ -6,6 +6,7 @@ namespace MageOS\Seo\Test\Unit\Model\Product;
 
 use MageOS\Seo\Api\ProductSchemaBuilderInterface;
 use MageOS\Seo\Model\Config;
+use MageOS\Seo\Model\Product\GtinValidator;
 use MageOS\Seo\Model\Product\SchemaBuilderPool;
 use MageOS\Seo\Model\Product\SchemaTemplateResolver;
 use PHPUnit\Framework\TestCase;
@@ -70,7 +71,7 @@ class SchemaTemplateResolverTest extends TestCase
      */
     private function pool(): SchemaBuilderPool
     {
-        return new SchemaBuilderPool([
+        return new SchemaBuilderPool(new GtinValidator(), [
             'GenericProduct' => $this->createStub(ProductSchemaBuilderInterface::class),
             'Apparel'        => $this->createStub(ProductSchemaBuilderInterface::class),
             'Book'           => $this->createStub(ProductSchemaBuilderInterface::class),

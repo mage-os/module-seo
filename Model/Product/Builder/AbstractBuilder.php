@@ -16,8 +16,6 @@ use MageOS\Seo\Model\Review\AggregateRatingResolver;
 
 abstract class AbstractBuilder implements ProductSchemaBuilderInterface
 {
-    private const GTIN_PROPERTIES = ['gtin', 'gtin8', 'gtin12', 'gtin13', 'gtin14'];
-
     /**
      * All collaborators are required: Magento's ObjectManager passes the default value
      * for optional constructor parameters unless di.xml configures them per consumer,
@@ -62,19 +60,13 @@ abstract class AbstractBuilder implements ProductSchemaBuilderInterface
      *
      * Reads the attributes added under "Additional GTIN Attributes", then the standard ones. A value
      * that fails validation is passed over, so an internal code in one attribute doesn't hide the
-     * GTIN in the next. No attribute is read when an override sets a GTIN: the product would
-     * otherwise carry two that disagree.
+     * GTIN in the next. A GTIN override replaces it in applyOverrides().
      *
      * @param ProductInterface $product
-     * @param mixed[] $overrides
      * @return string
      */
-    protected function gtinFromAttributes(ProductInterface $product, array $overrides): string
+    protected function gtinFromAttributes(ProductInterface $product): string
     {
-        if ($this->hasGtinOverride($overrides)) {
-            return '';
-        }
-
         $codes = array_unique([...$this->seoConfig->getAdditionalGtinAttributes(), ...GtinReader::ATTRIBUTE_CODES]);
         foreach ($codes as $code) {
             $value = $this->attr($product, $code);
@@ -84,27 +76,6 @@ abstract class AbstractBuilder implements ProductSchemaBuilderInterface
         }
 
         return '';
-    }
-
-    /**
-     * Whether applyOverrides() will set a GTIN: a valid one, under a key that isn't a template field.
-     *
-     * @param mixed[] $overrides
-     * @return bool
-     */
-    protected function hasGtinOverride(array $overrides): bool
-    {
-        $gtins = array_diff_key(
-            array_intersect_key($overrides, array_flip(self::GTIN_PROPERTIES)),
-            $this->getAvailableFields()
-        );
-        foreach ($gtins as $gtin) {
-            if ($this->gtinValidator->resolveProperty((string) $gtin) !== null) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**
@@ -215,7 +186,11 @@ abstract class AbstractBuilder implements ProductSchemaBuilderInterface
      *   or add a property Product does not have (SchemaBuilderPool turns an overridden field on, so
      *   the template does build it);
      * - any other key is set on the node as given: the way to set a schema.org property the
-     *   template does not know. GTIN keys are validated first, like attribute values.
+     *   template does not know.
+     *
+     * GTIN keys are neither: all of them are set here, also the template's own gtin13. Valid ones
+     * replace every GTIN the template set, whatever its length: the product would otherwise carry two
+     * that disagree. One that doesn't validate counts as not set.
      *
      * @param mixed[] $schema
      * @param mixed[] $overrides
@@ -225,18 +200,24 @@ abstract class AbstractBuilder implements ProductSchemaBuilderInterface
     {
         $templateFields = $this->getAvailableFields();
         foreach ($overrides as $key => $value) {
-            if ($value === null || $value === '' || \array_key_exists($key, $templateFields)) {
-                continue;
-            }
-            // GTIN overrides go through validation like attribute values, so a raw
-            // override can never emit an invalid gtin property.
-            if (\in_array($key, self::GTIN_PROPERTIES, true)) {
-                unset($schema[$key]);
-                $schema = $this->applyGtin($schema, (string) $value);
+            if ($value === null
+                || $value === ''
+                || \array_key_exists($key, $templateFields)
+                || \in_array($key, GtinValidator::PROPERTIES, true)
+            ) {
                 continue;
             }
             $schema[$key] = $value;
         }
+
+        $gtins = $this->gtinValidator->validOverrides($overrides);
+        if ($gtins !== []) {
+            $schema = array_diff_key($schema, array_flip(GtinValidator::PROPERTIES));
+        }
+        foreach ($gtins as $gtin) {
+            $schema = $this->applyGtin($schema, $gtin);
+        }
+
         return $schema;
     }
 

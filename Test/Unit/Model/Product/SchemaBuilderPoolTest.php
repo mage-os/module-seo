@@ -6,6 +6,7 @@ namespace MageOS\Seo\Test\Unit\Model\Product;
 
 use Magento\Catalog\Api\Data\ProductInterface;
 use MageOS\Seo\Api\ProductSchemaBuilderInterface;
+use MageOS\Seo\Model\Product\GtinValidator;
 use MageOS\Seo\Model\Product\SchemaBuilderPool;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -35,7 +36,7 @@ class SchemaBuilderPoolTest extends TestCase
         $expected = ['@type' => 'Apparel', 'name' => 'T-Shirt'];
         $product  = $this->createStub(ProductInterface::class);
         $builder  = $this->makeBuilder('Apparel', 'Clothing', [], $expected);
-        $pool     = new SchemaBuilderPool(['Apparel' => $builder]);
+        $pool     = new SchemaBuilderPool(new GtinValidator(), ['Apparel' => $builder]);
 
         $result = $pool->build('Apparel', $product, [], []);
         $this->assertSame($expected, $result);
@@ -46,7 +47,7 @@ class SchemaBuilderPoolTest extends TestCase
         $expected = ['@type' => 'Product', 'name' => 'Widget'];
         $product  = $this->createStub(ProductInterface::class);
         $generic  = $this->makeBuilder('GenericProduct', 'Generic Product', [], $expected);
-        $pool     = new SchemaBuilderPool(['GenericProduct' => $generic]);
+        $pool     = new SchemaBuilderPool(new GtinValidator(), ['GenericProduct' => $generic]);
 
         $result = $pool->build('UnknownTemplate', $product, [], []);
         $this->assertSame($expected, $result);
@@ -55,7 +56,7 @@ class SchemaBuilderPoolTest extends TestCase
     public function testBuildReturnsEmptyArrayWhenNoBuilderAndNoGenericFallback(): void
     {
         $product = $this->createStub(ProductInterface::class);
-        $pool    = new SchemaBuilderPool([]);
+        $pool    = new SchemaBuilderPool(new GtinValidator(), []);
 
         $result = $pool->build('Apparel', $product, [], []);
         $this->assertSame([], $result);
@@ -73,7 +74,7 @@ class SchemaBuilderPoolTest extends TestCase
             ->with($product, $enabledFields, $overrides)
             ->willReturn(['@type' => 'Apparel']);
 
-        $pool   = new SchemaBuilderPool(['Apparel' => $builder]);
+        $pool   = new SchemaBuilderPool(new GtinValidator(), ['Apparel' => $builder]);
         $result = $pool->build('Apparel', $product, $enabledFields, $overrides);
         $this->assertSame(['@type' => 'Apparel'], $result);
     }
@@ -105,6 +106,13 @@ class SchemaBuilderPoolTest extends TestCase
         $this->assertEnabledFieldsPassed(['color'], ['color'], ['brand' => '', 'material' => null]);
     }
 
+    public function testOnlyAValidGtinOverrideTurnsTheGtinFieldOn(): void
+    {
+        $this->assertEnabledFieldsPassed(['color', 'gtin13'], ['color'], ['gtin13' => '4006381333931']);
+        $this->assertEnabledFieldsPassed(['color'], ['color'], ['gtin13' => '4006381333932']);
+        $this->assertEnabledFieldsPassed(['color'], ['color'], ['gtin13' => ['4006381333931']]);
+    }
+
     /**
      * Build through the pool and assert the enabled fields the template receives.
      *
@@ -118,20 +126,21 @@ class SchemaBuilderPoolTest extends TestCase
         $product = $this->createStub(ProductInterface::class);
         $builder = $this->createMock(ProductSchemaBuilderInterface::class);
         $builder->method('getAvailableFields')->willReturn(
-            ['brand' => 'Brand', 'color' => 'Colour', 'material' => 'Material']
+            ['brand' => 'Brand', 'color' => 'Colour', 'material' => 'Material', 'gtin13' => 'GTIN']
         );
         $builder->expects($this->once())->method('build')
             ->with($product, $expected, $overrides)
             ->willReturn([]);
 
-        (new SchemaBuilderPool(['Apparel' => $builder]))->build('Apparel', $product, $enabledFields, $overrides);
+        (new SchemaBuilderPool(new GtinValidator(), ['Apparel' => $builder]))
+            ->build('Apparel', $product, $enabledFields, $overrides);
     }
 
     public function testGetAvailableTemplatesReturnsAllRegistered(): void
     {
         $b1  = $this->makeBuilder('GenericProduct', 'Generic Product');
         $b2  = $this->makeBuilder('Apparel', 'Clothing & Apparel');
-        $pool = new SchemaBuilderPool(['GenericProduct' => $b1, 'Apparel' => $b2]);
+        $pool = new SchemaBuilderPool(new GtinValidator(), ['GenericProduct' => $b1, 'Apparel' => $b2]);
 
         $templates = $pool->getAvailableTemplates();
         $this->assertArrayHasKey('GenericProduct', $templates);
@@ -143,7 +152,7 @@ class SchemaBuilderPoolTest extends TestCase
     public function testGetAvailableTemplatesSkipsNonBuilderObjects(): void
     {
         $builder = $this->makeBuilder('GenericProduct', 'Generic Product');
-        $pool    = new SchemaBuilderPool(['GenericProduct' => $builder, 'bad' => new \stdClass()]);
+        $pool    = new SchemaBuilderPool(new GtinValidator(), ['GenericProduct' => $builder, 'bad' => new \stdClass()]);
 
         $templates = $pool->getAvailableTemplates();
         $this->assertCount(1, $templates);
@@ -152,7 +161,7 @@ class SchemaBuilderPoolTest extends TestCase
 
     public function testGetAvailableTemplatesReturnsEmptyArrayForEmptyPool(): void
     {
-        $pool = new SchemaBuilderPool([]);
+        $pool = new SchemaBuilderPool(new GtinValidator(), []);
         $this->assertSame([], $pool->getAvailableTemplates());
     }
 
@@ -160,26 +169,26 @@ class SchemaBuilderPoolTest extends TestCase
     {
         $fields  = ['brand' => 'Brand', 'color' => 'Colour'];
         $builder = $this->makeBuilder('Apparel', 'Clothing', $fields);
-        $pool    = new SchemaBuilderPool(['Apparel' => $builder]);
+        $pool    = new SchemaBuilderPool(new GtinValidator(), ['Apparel' => $builder]);
 
         $this->assertSame($fields, $pool->getAvailableFields('Apparel'));
     }
 
     public function testGetAvailableFieldsForUnknownTemplateReturnsEmpty(): void
     {
-        $pool = new SchemaBuilderPool([]);
+        $pool = new SchemaBuilderPool(new GtinValidator(), []);
         $this->assertSame([], $pool->getAvailableFields('UnknownTemplate'));
     }
 
     public function testGetAvailableFieldsForNonBuilderObjectReturnsEmpty(): void
     {
-        $pool = new SchemaBuilderPool(['bad' => new \stdClass()]);
+        $pool = new SchemaBuilderPool(new GtinValidator(), ['bad' => new \stdClass()]);
         $this->assertSame([], $pool->getAvailableFields('bad'));
     }
 
     public function testHasOnlyTemplatesWithABuilder(): void
     {
-        $pool = new SchemaBuilderPool([
+        $pool = new SchemaBuilderPool(new GtinValidator(), [
             'Apparel' => $this->makeBuilder('Apparel', 'Clothing', []),
             'bad'     => new \stdClass(),
         ]);
@@ -196,7 +205,10 @@ class SchemaBuilderPoolTest extends TestCase
         $product       = $this->createStub(ProductInterface::class);
         $exact         = $this->makeBuilder('Apparel', 'Clothing', [], $exactResult);
         $generic       = $this->makeBuilder('GenericProduct', 'Generic', [], $genericResult);
-        $pool          = new SchemaBuilderPool(['Apparel' => $exact, 'GenericProduct' => $generic]);
+        $pool          = new SchemaBuilderPool(
+            new GtinValidator(),
+            ['Apparel' => $exact, 'GenericProduct' => $generic]
+        );
 
         $result = $pool->build('Apparel', $product, [], []);
         $this->assertSame($exactResult, $result);

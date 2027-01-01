@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace MageOS\Seo\Test\Integration\Controller;
 
+use Magento\Catalog\Test\Fixture\Attribute as AttributeFixture;
+use Magento\Catalog\Test\Fixture\Category as CategoryFixture;
 use Magento\Catalog\Test\Fixture\Product as ProductFixture;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
 use Magento\TestFramework\Helper\Bootstrap;
 use Magento\TestFramework\TestCase\AbstractController;
+use MageOS\Seo\Model\Category\ConfigRepository;
 use MageOS\Seo\Model\Product\OverrideRepository;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * A product's Field Value Overrides on its page: an override for one of the template's own fields is
@@ -51,5 +55,48 @@ class ProductOverrideOutputTest extends AbstractController
         $node = $this->productNode($this->productPage('product'));
 
         $this->assertSame(['@type' => 'Brand', 'name' => 'Makers Workshop'], $node['brand'] ?? null);
+    }
+
+    /**
+     * An invalid GTIN override counts as not set: the barcode is output when the category's GTIN field is on.
+     *
+     * One is of the barcode's length, the other under the template's own key.
+     *
+     * @dataProvider gtinFields
+     * @param string[] $enabledFields
+     * @param string|null $expected
+     * @return void
+     */
+    #[DataProvider('gtinFields')]
+    #[DataFixture(AttributeFixture::class, ['attribute_code' => 'upc', 'frontend_input' => 'text'])]
+    #[DataFixture(CategoryFixture::class, as: 'category')]
+    #[DataFixture(
+        ProductFixture::class,
+        ['price' => 12.5, 'upc' => '036000291452', 'category_ids' => ['$category.id$']],
+        'product'
+    )]
+    public function testAnInvalidGtinOverrideCountsAsNotSet(array $enabledFields, ?string $expected): void
+    {
+        $storage = DataFixtureStorageManager::getStorage();
+        Bootstrap::getObjectManager()->get(ConfigRepository::class)
+            ->save((int) $storage->get('category')->getId(), ['enabled_fields' => $enabledFields]);
+        Bootstrap::getObjectManager()->get(OverrideRepository::class)->save(
+            (int) $storage->get('product')->getId(),
+            0,
+            ['override_fields' => ['gtin12' => '036000291453', 'gtin13' => 'INTERNAL-7']]
+        );
+
+        $node = $this->productNode($this->productPage('product'));
+
+        $this->assertSame($expected, $node['gtin12'] ?? null);
+        $this->assertArrayNotHasKey('gtin13', $node);
+    }
+
+    /**
+     * @return array<string, array{string[], string|null}>
+     */
+    public static function gtinFields(): array
+    {
+        return ['field on' => [['gtin13'], '036000291452'], 'field off' => [['brand'], null]];
     }
 }

@@ -30,8 +30,10 @@ hardcoded version field).
   value that is a valid GTIN. **Additional GTIN Attributes**, under Structured Data (JSON-LD), adds the
   store's own text and dropdown attributes, which are read first. Dropdown attributes are read by their option's
   label, on the product's page and in `hasVariant` alike, and a GTIN override of any length replaces
-  the attributes' GTIN instead of being output next to it. `Model\Product\Variant\GtinReader` takes the
-  module's `Model\Config` and `Model\Product\GtinValidator`.
+  the attributes' GTIN instead of being output next to it. An override that isn't a valid GTIN is
+  ignored and no longer hides a valid one. `Model\Product\Variant\GtinReader` takes the
+  module's `Model\Config` and `Model\Product\GtinValidator`, and `Model\Product\SchemaBuilderPool` the
+  latter.
 - **The built-in full-page cache served duplicate product markup**
   ([#70](https://github.com/mage-os/module-seo/issues/70)). The cache stored the page before SEO
   removed the theme's product microdata. SEO now filters the rendered HTML as Magento appends it

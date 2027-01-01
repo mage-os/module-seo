@@ -13,6 +13,11 @@ namespace MageOS\Seo\Model\Product;
  */
 class GtinValidator
 {
+    /**
+     * The schema.org properties that hold a GTIN, as an override may name them.
+     */
+    public const PROPERTIES = ['gtin', 'gtin8', 'gtin12', 'gtin13', 'gtin14'];
+
     private const PROPERTY_BY_LENGTH = [
         8  => 'gtin8',
         12 => 'gtin12',
@@ -34,6 +39,27 @@ class GtinValidator
         $property = $this->resolveProperty($value);
 
         return $property === null ? [] : [$property => (string) $this->normalize($value)];
+    }
+
+    /**
+     * The overrides that set a GTIN, without the ones that don't validate.
+     *
+     * An invalid one counts as not set, so it never hides the GTIN of an attribute.
+     *
+     * @param mixed[] $overrides
+     * @return array<string, string>
+     */
+    public function validOverrides(array $overrides): array
+    {
+        $gtins = [];
+        foreach (self::PROPERTIES as $key) {
+            $value = $overrides[$key] ?? '';
+            if (\is_scalar($value) && $this->resolveProperty((string) $value) !== null) {
+                $gtins[$key] = (string) $value;
+            }
+        }
+
+        return $gtins;
     }
 
     /**

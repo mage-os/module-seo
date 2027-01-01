@@ -274,9 +274,9 @@ A product's GTIN is output when its category enables its template's GTIN field (
 
 A valid GTIN has 8, 12, 13 or 14 digits (spaces and hyphens are allowed) and a correct check digit. It is written under the property for its length: a 12-digit UPC in `upc` or `barcode` becomes `gtin12`. A dropdown attribute is read by its option's label in the store. A value that isn't valid is passed over, and with no valid value the product has no GTIN.
 
-A valid GTIN override wins whatever its length: with a `gtin14` override, no attribute is read.
+A valid GTIN override wins whatever its length: with a `gtin14` override, the attributes' GTIN is not output. An override that isn't a valid GTIN counts as not set: it doesn't turn the GTIN field on, and the attributes are read.
 
-The Book template's ISBN field, when enabled, is read from `isbn` or `barcode` and takes the GTIN field's place.
+The Book template's ISBN field, when enabled, is read from `isbn` or `barcode` and takes the GTIN field's place. A GTIN override still wins over the ISBN's GTIN.
 
 ---
 

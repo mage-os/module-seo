@@ -58,14 +58,12 @@ class BookBuilder extends AbstractBuilder
                 $schema['isbn'] = $isbn;
                 // An ISBN-13 is also the book's GTIN — but only when it validates as one
                 // (ISBN-10 values or formatted strings must not be emitted as gtin13).
-                if (($overrides['isbn'] ?? '') !== '' || !$this->hasGtinOverride($overrides)) {
-                    $schema = $this->applyGtin($schema, (string) $isbn);
-                }
+                $schema = $this->applyGtin($schema, (string) $isbn);
             }
         } elseif (\in_array('gtin13', $enabledFields, true)) {
-            $gtin = $overrides['gtin13'] ?? $this->gtinFromAttributes($product, $overrides);
+            $gtin = $this->gtinFromAttributes($product);
             if ($gtin !== '') {
-                $schema = $this->applyGtin($schema, (string) $gtin);
+                $schema = $this->applyGtin($schema, $gtin);
             }
         }
 

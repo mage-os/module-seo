@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MageOS\Seo\Test\Integration\Model\Product;
 
 use Magento\TestFramework\Helper\Bootstrap;
+use MageOS\Seo\Model\Product\GtinValidator;
 use MageOS\Seo\Model\Product\SchemaBuilderPool;
 use PHPUnit\Framework\TestCase;
 
@@ -68,7 +69,7 @@ class SchemaBuilderPoolTest extends TestCase
 
     public function testBuildReturnsEmptyArrayForUnknownTemplateWithNoGenericFallback(): void
     {
-        $emptyPool = new SchemaBuilderPool([]);
+        $emptyPool = new SchemaBuilderPool(new GtinValidator(), []);
         $product   = $this->createMock(\Magento\Catalog\Api\Data\ProductInterface::class);
         $result    = $emptyPool->build('NonExistent', $product, [], []);
         $this->assertSame([], $result);
