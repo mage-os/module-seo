@@ -153,6 +153,7 @@ Model,Model
 "Sitemaps being written by another process were not rebuilt: %1.","Sitemaps die door een ander proces worden geschreven, zijn niet opnieuw opgebouwd: %1."
 Home,Home
 "SEO override fields were not saved: the value is not valid JSON.","De SEO-overschrijvingsvelden zijn niet opgeslagen: de waarde is geen geldige JSON."
+"These GTIN overrides are not valid and are ignored: %1. A GTIN has 8, 12, 13 or 14 digits and a correct check digit.","Deze GTIN-overschrijvingen zijn niet geldig en worden genegeerd: %1. Een GTIN heeft 8, 12, 13 of 14 cijfers en een correct controlecijfer."
 "The category was saved, but its SEO settings could not be saved.","De categorie is opgeslagen, maar de SEO-instellingen konden niet worden opgeslagen."
 "The page was saved, but its hreflang translation group was not: use letters, digits, dots, hyphens and underscores only, for example ""about-us"".","De pagina is opgeslagen, maar de hreflang-vertaalgroep niet: gebruik alleen letters, cijfers, punten, koppeltekens en underscores, bijvoorbeeld ""over-ons""."
 "The page was saved, but its SEO settings could not be saved.","De pagina is opgeslagen, maar de SEO-instellingen konden niet worden opgeslagen."

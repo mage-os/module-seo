@@ -153,6 +153,7 @@ Model,Model
 "Sitemaps being written by another process were not rebuilt: %1.","Sitemaps being written by another process were not rebuilt: %1."
 Home,Home
 "SEO override fields were not saved: the value is not valid JSON.","SEO override fields were not saved: the value is not valid JSON."
+"These GTIN overrides are not valid and are ignored: %1. A GTIN has 8, 12, 13 or 14 digits and a correct check digit.","These GTIN overrides are not valid and are ignored: %1. A GTIN has 8, 12, 13 or 14 digits and a correct check digit."
 "The category was saved, but its SEO settings could not be saved.","The category was saved, but its SEO settings could not be saved."
 "The page was saved, but its hreflang translation group was not: use letters, digits, dots, hyphens and underscores only, for example ""about-us"".","The page was saved, but its hreflang translation group was not: use letters, digits, dots, hyphens and underscores only, for example ""about-us""."
 "The page was saved, but its SEO settings could not be saved.","The page was saved, but its SEO settings could not be saved."

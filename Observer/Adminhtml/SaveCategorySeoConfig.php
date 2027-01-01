@@ -37,11 +37,13 @@ class SaveCategorySeoConfig implements ObserverInterface
      * @param ConfigRepository $configRepository
      * @param ManagerInterface $messageManager
      * @param LoggerInterface $logger
+     * @param GtinOverrideWarning $gtinOverrideWarning
      */
     public function __construct(
-        private readonly ConfigRepository $configRepository,
-        private readonly ManagerInterface $messageManager,
-        private readonly LoggerInterface  $logger
+        private readonly ConfigRepository    $configRepository,
+        private readonly ManagerInterface    $messageManager,
+        private readonly LoggerInterface     $logger,
+        private readonly GtinOverrideWarning $gtinOverrideWarning
     ) {
     }
 
@@ -114,6 +116,7 @@ class SaveCategorySeoConfig implements ObserverInterface
         $storeId = max(0, (int) $category->getStoreId());
         try {
             $this->configRepository->save($categoryId, $data, $storeId);
+            $this->gtinOverrideWarning->addFor($data['override_fields'] ?? []);
         } catch (\Throwable $e) {
             // The category itself is already committed; a SEO-table failure must not
             // make the whole save look failed.

@@ -31,9 +31,13 @@ hardcoded version field).
   store's own text and dropdown attributes, which are read first. Dropdown attributes are read by their option's
   label, on the product's page and in `hasVariant` alike, and a GTIN override of any length replaces
   the attributes' GTIN instead of being output next to it. An override that isn't a valid GTIN is
-  ignored and no longer hides a valid one. `Model\Product\Variant\GtinReader` takes the
+  ignored and no longer hides a valid one, and a product's or store view's GTIN override replaces a
+  less specific one under another key. Saving a product or category with an invalid one shows a
+  warning. `Model\Product\Variant\GtinReader` takes the
   module's `Model\Config` and `Model\Product\GtinValidator`, and `Model\Product\SchemaBuilderPool` the
-  latter.
+  latter. `Model\Product\OverrideRepository` and `Model\StructuredData\Provider\ProductSchemaProvider`
+  take the new `Model\Product\OverrideMerger`, and the two `Observer\Adminhtml` classes that save the
+  overrides the new `GtinOverrideWarning`.
 - **The built-in full-page cache served duplicate product markup**
   ([#70](https://github.com/mage-os/module-seo/issues/70)). The cache stored the page before SEO
   removed the theme's product microdata. SEO now filters the rendered HTML as Magento appends it

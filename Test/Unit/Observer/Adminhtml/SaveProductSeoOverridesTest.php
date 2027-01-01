@@ -9,7 +9,9 @@ use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\Event;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Message\ManagerInterface;
+use MageOS\Seo\Model\Product\GtinValidator;
 use MageOS\Seo\Model\Product\OverrideRepository;
+use MageOS\Seo\Observer\Adminhtml\GtinOverrideWarning;
 use MageOS\Seo\Observer\Adminhtml\SaveProductSeoOverrides;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -152,11 +154,14 @@ class SaveProductSeoOverridesTest extends TestCase
         $request->method('getPostValue')->willReturn($post);
         $request->method('getParam')->willReturnMap([['store', 0, $storeParam]]);
 
+        $messages ??= $this->createStub(ManagerInterface::class);
+
         return new SaveProductSeoOverrides(
             $request,
             $repository ?? $this->createStub(OverrideRepository::class),
-            $messages ?? $this->createStub(ManagerInterface::class),
-            $logger ?? $this->createStub(LoggerInterface::class)
+            $messages,
+            $logger ?? $this->createStub(LoggerInterface::class),
+            new GtinOverrideWarning(new GtinValidator(), $messages)
         );
     }
 

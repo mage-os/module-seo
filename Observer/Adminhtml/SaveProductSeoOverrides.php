@@ -33,12 +33,14 @@ class SaveProductSeoOverrides implements ObserverInterface
      * @param OverrideRepository $productOverrideRepository
      * @param ManagerInterface $messageManager
      * @param LoggerInterface $logger
+     * @param GtinOverrideWarning $gtinOverrideWarning
      */
     public function __construct(
         private readonly RequestInterface          $request,
         private readonly OverrideRepository $productOverrideRepository,
         private readonly ManagerInterface          $messageManager,
-        private readonly LoggerInterface           $logger
+        private readonly LoggerInterface           $logger,
+        private readonly GtinOverrideWarning       $gtinOverrideWarning
     ) {
     }
 
@@ -103,6 +105,7 @@ class SaveProductSeoOverrides implements ObserverInterface
 
         try {
             $this->productOverrideRepository->save($productId, $storeId, $data);
+            $this->gtinOverrideWarning->addFor($data['override_fields'] ?? []);
         } catch (\Throwable $e) {
             // The product itself is already committed; a SEO-table failure must not
             // make the whole save look failed.

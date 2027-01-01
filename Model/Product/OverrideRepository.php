@@ -25,12 +25,14 @@ class OverrideRepository implements ResetAfterRequestInterface
      * @param ProductOverrideResource $resource
      * @param DependencyCollector $dependencies
      * @param SeoCacheTags $cacheTags
+     * @param OverrideMerger $overrideMerger
      */
     public function __construct(
         private readonly CollectionFactory       $collectionFactory,
         private readonly ProductOverrideResource $resource,
         private readonly DependencyCollector     $dependencies,
-        private readonly SeoCacheTags            $cacheTags
+        private readonly SeoCacheTags            $cacheTags,
+        private readonly OverrideMerger          $overrideMerger
     ) {
     }
 
@@ -99,7 +101,10 @@ class OverrideRepository implements ResetAfterRequestInterface
         }
 
         // One merge per product, of its (at most two) rows.
-        $overrideFields = array_map(static fn (array $rows): array => array_merge([], ...$rows), $fields);
+        $overrideFields = array_map(
+            fn (array $rows): array => array_reduce($rows, $this->overrideMerger->merge(...), []),
+            $fields
+        );
 
         $merged = [];
         foreach ($productIds as $productId) {

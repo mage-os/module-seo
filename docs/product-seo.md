@@ -35,7 +35,7 @@ The available properties depend on the template assigned to the product's catego
 - **One of the template's own fields** (listed on the category's Enabled Fields) turns that field on, and the template builds it from your value in the field's proper shape — the example's `brand` becomes `{"@type": "Brand", "name": "Makers Workshop"}`, a Book's `author` a `Person`, `gender` or an age goes into `audience`, and a field with no `Product` property (a toy's `warning`, say) into `additionalProperty`.
 - **Any other key** is set on the node as given: the way to set a schema.org property the template doesn't know (`name`, `description`, …).
 
-A GTIN (`gtin`, `gtin8`, `gtin12`, `gtin13`, `gtin14`) is applied only when it is valid; see [GTIN](structured-data.md#gtin).
+A GTIN (`gtin`, `gtin8`, `gtin12`, `gtin13`, `gtin14`) is applied only when it is valid; saving an invalid one shows a warning. See [GTIN](structured-data.md#gtin).
 
 ### Robots Meta
 

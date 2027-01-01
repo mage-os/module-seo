@@ -47,6 +47,8 @@ use MageOS\Seo\Model\Product\OverrideRepository;
 class SeoFieldsetPersistenceTest extends AbstractBackendController
 {
     private const OVERRIDE_JSON = '{"gtin13":"0123456789012","color":"Midnight Blue"}';
+    private const GTIN_WARNING  = 'These GTIN overrides are not valid and are ignored: gtin13. A GTIN has 8, 12, 13 or'
+        . ' 14 digits and a correct check digit.';
 
     /**
      * @var int[]|null
@@ -416,6 +418,48 @@ class SeoFieldsetPersistenceTest extends AbstractBackendController
         $config = $this->storedCategoryConfig($categoryId, 0);
         $this->assertSame('INDEX,NOFOLLOW', $config['robots_meta'] ?? null);
         $this->assertSame([], $config['override_fields'] ?? null);
+    }
+
+    /**
+     * An invalid GTIN override is stored as entered, and the admin is told that it is ignored.
+     *
+     * @return void
+     */
+    #[DataFixture(ProductFixture::class, as: 'product')]
+    public function testAnInvalidProductGtinOverrideIsAWarning(): void
+    {
+        $productId = $this->fixtureId('product');
+        $storeId   = $this->defaultStoreViewId();
+
+        $this->dispatchProductSave($productId, ['mageos_seo_override_fields' => '{"gtin13":"bad"}'], $storeId);
+
+        $this->assertSessionMessages($this->containsEqual('You saved the product.'), MessageInterface::TYPE_SUCCESS);
+        $this->assertSessionMessages($this->containsEqual(self::GTIN_WARNING), MessageInterface::TYPE_WARNING);
+        $this->assertSame(
+            ['gtin13' => 'bad'],
+            $this->freshProductOverrides()->getForProduct($productId, $storeId)['override_fields']
+        );
+    }
+
+    /**
+     * The category form warns in the same way.
+     *
+     * @return void
+     */
+    #[DataFixture(CategoryFixture::class, as: 'category')]
+    public function testAnInvalidCategoryGtinOverrideIsAWarning(): void
+    {
+        $categoryId = $this->fixtureId('category');
+
+        $response = $this->dispatchCategorySave([
+            'entity_id'                  => $categoryId,
+            'store_id'                   => 0,
+            'mageos_seo_override_fields' => '{"gtin13":"bad"}',
+        ]);
+
+        $this->assertFalse($response['error'], 'Response messages: ' . $response['messages']);
+        $this->assertStringContainsString(self::GTIN_WARNING, $response['messages']);
+        $this->assertSame(['gtin13' => 'bad'], $this->storedCategoryConfig($categoryId, 0)['override_fields'] ?? null);
     }
 
     /**

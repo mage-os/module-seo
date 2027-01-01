@@ -7,6 +7,7 @@ namespace MageOS\Seo\Test\Integration\Controller;
 use Magento\Catalog\Test\Fixture\Attribute as AttributeFixture;
 use Magento\Catalog\Test\Fixture\Category as CategoryFixture;
 use Magento\Catalog\Test\Fixture\Product as ProductFixture;
+use Magento\Store\Model\StoreManagerInterface;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
 use Magento\TestFramework\Helper\Bootstrap;
@@ -98,5 +99,68 @@ class ProductOverrideOutputTest extends AbstractController
     public static function gtinFields(): array
     {
         return ['field on' => [['gtin13'], '036000291452'], 'field off' => [['brand'], null]];
+    }
+
+    /**
+     * The most specific level that sets a valid GTIN decides: category, then product, then store view.
+     *
+     * @dataProvider gtinLevels
+     * @param array<string, string> $category
+     * @param array<string, string> $allStores
+     * @param array<string, string> $storeView
+     * @param array<string, string> $expected
+     * @return void
+     */
+    #[DataProvider('gtinLevels')]
+    #[DataFixture(AttributeFixture::class, ['attribute_code' => 'upc', 'frontend_input' => 'text'])]
+    #[DataFixture(CategoryFixture::class, as: 'category')]
+    #[DataFixture(
+        ProductFixture::class,
+        ['price' => 12.5, 'upc' => '036000291452', 'category_ids' => ['$category.id$']],
+        'product'
+    )]
+    public function testTheMostSpecificGtinOverrideWins(
+        array $category,
+        array $allStores,
+        array $storeView,
+        array $expected
+    ): void {
+        $storage   = DataFixtureStorageManager::getStorage();
+        $productId = (int) $storage->get('product')->getId();
+        $storeId   = (int) Bootstrap::getObjectManager()->get(StoreManagerInterface::class)->getStore()->getId();
+        Bootstrap::getObjectManager()->get(ConfigRepository::class)->save(
+            (int) $storage->get('category')->getId(),
+            ['enabled_fields' => ['gtin13'], 'override_fields' => $category]
+        );
+        $overrides = Bootstrap::getObjectManager()->get(OverrideRepository::class);
+        $overrides->save($productId, 0, ['override_fields' => $allStores]);
+        $overrides->save($productId, $storeId, ['override_fields' => $storeView]);
+
+        $node = $this->productNode($this->productPage('product'));
+
+        $this->assertSame(
+            $expected,
+            array_intersect_key($node, array_flip(['gtin', 'gtin8', 'gtin12', 'gtin13', 'gtin14']))
+        );
+    }
+
+    /**
+     * @return array<string, array<int, array<string, string>>>
+     */
+    public static function gtinLevels(): array
+    {
+        $low    = '4006381333931';
+        $high   = '5901234123457';
+        $gtin14 = '10012345000017';
+
+        return [
+            'product over category, other key' => [['gtin13' => $low], ['gtin' => $high], [], ['gtin13' => $high]],
+            'store view over category' => [['gtin13' => $low], [], ['gtin' => $high], ['gtin13' => $high]],
+            'store view over all stores' => [[], ['gtin13' => $low], ['gtin' => $high], ['gtin13' => $high]],
+            'the keys swapped' => [['gtin' => $low], ['gtin13' => $high], [], ['gtin13' => $high]],
+            'another length' => [['gtin13' => $low], ['gtin14' => $gtin14], [], ['gtin14' => $gtin14]],
+            'an invalid one is passed over' => [['gtin13' => $low], [], ['gtin13' => 'bad'], ['gtin13' => $low]],
+            'an empty one clears it' => [['gtin13' => $low], ['gtin13' => ''], [], ['gtin12' => '036000291452']],
+        ];
     }
 }

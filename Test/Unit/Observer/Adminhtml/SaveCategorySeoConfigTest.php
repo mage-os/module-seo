@@ -10,6 +10,8 @@ use Magento\Framework\Event;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Message\ManagerInterface;
 use MageOS\Seo\Model\Category\ConfigRepository;
+use MageOS\Seo\Model\Product\GtinValidator;
+use MageOS\Seo\Observer\Adminhtml\GtinOverrideWarning;
 use MageOS\Seo\Observer\Adminhtml\SaveCategorySeoConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -174,10 +176,13 @@ class SaveCategorySeoConfigTest extends TestCase
         ?ManagerInterface $messages = null,
         ?LoggerInterface $logger = null
     ): SaveCategorySeoConfig {
+        $messages ??= $this->createStub(ManagerInterface::class);
+
         return new SaveCategorySeoConfig(
             $repository,
-            $messages ?? $this->createStub(ManagerInterface::class),
-            $logger ?? $this->createStub(LoggerInterface::class)
+            $messages,
+            $logger ?? $this->createStub(LoggerInterface::class),
+            new GtinOverrideWarning(new GtinValidator(), $messages)
         );
     }
 

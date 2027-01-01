@@ -15,8 +15,11 @@ class GtinValidator
 {
     /**
      * The schema.org properties that hold a GTIN, as an override may name them.
+     *
+     * Where two keys of one level resolve to the same property, the later in this list wins: a
+     * property named on its own goes over the templates' GTIN field, gtin13.
      */
-    public const PROPERTIES = ['gtin', 'gtin8', 'gtin12', 'gtin13', 'gtin14'];
+    public const PROPERTIES = ['gtin13', 'gtin14', 'gtin12', 'gtin8', 'gtin'];
 
     private const PROPERTY_BY_LENGTH = [
         8  => 'gtin8',
@@ -60,6 +63,26 @@ class GtinValidator
         }
 
         return $gtins;
+    }
+
+    /**
+     * The overrides that name a GTIN and are ignored, because they don't validate. Empty ones are not.
+     *
+     * @param mixed[] $overrides
+     * @return array<string, mixed>
+     */
+    public function invalidOverrides(array $overrides): array
+    {
+        $valid   = $this->validOverrides($overrides);
+        $invalid = [];
+        foreach (self::PROPERTIES as $key) {
+            $value = $overrides[$key] ?? '';
+            if ($value !== '' && !isset($valid[$key])) {
+                $invalid[$key] = $value;
+            }
+        }
+
+        return $invalid;
     }
 
     /**

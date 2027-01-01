@@ -7,6 +7,8 @@ namespace MageOS\Seo\Test\Unit\Model\Product;
 use Magento\Framework\Model\AbstractModel;
 use MageOS\Seo\Model\PageCache\DependencyCollector;
 use MageOS\Seo\Model\PageCache\SeoCacheTags;
+use MageOS\Seo\Model\Product\GtinValidator;
+use MageOS\Seo\Model\Product\OverrideMerger;
 use MageOS\Seo\Model\Product\OverrideRepository;
 use MageOS\Seo\Model\ProductOverride;
 use MageOS\Seo\Model\ResourceModel\ProductOverride as ProductOverrideResource;
@@ -243,7 +245,13 @@ class OverrideRepositoryTest extends TestCase
             }
         );
 
-        return new OverrideRepository($collectionFactory, $resource, $this->dependencies, new SeoCacheTags());
+        return new OverrideRepository(
+            $collectionFactory,
+            $resource,
+            $this->dependencies,
+            new SeoCacheTags(),
+            new OverrideMerger(new GtinValidator())
+        );
     }
 
     /**
